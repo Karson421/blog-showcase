@@ -10,7 +10,7 @@
   import { displayLogin } from "../../store/userStore.js";
 
   let displayRegister = false;
-  let displayloginFailed = false;
+  let loginError = "";
   let displayUserPopUpwindow = true;
 
   let background;
@@ -34,8 +34,8 @@
     displayLogin.set(false);
   }
 
-  function toggleLogedIn() {
-    logedIn.update((value) => !value);
+  function completeLogin() {
+    logedIn.set(true);
     closeUserPopUpwindow();
   }
   function toggleRegister() {
@@ -60,31 +60,24 @@
       });
 
       if (!response.ok) {
-        throw new Error("login failed");
-      } else {
-        const data = await response.json();
-        toggleLogedIn();
-        displayloginFailed = false;
-        try {
-          const response = await fetch(`${PUBLIC_API_BASE_URL}/users/icon`, {
-            method: "GET",
-            headers: {
-              "Content-Type": "application/json"
-            },
-            credentials: "include"
-          });
-          if (!response.ok) {
-          } else {
-            const data = await response.json();
-            iconName.set(data);
-          }
-        } catch (error) {
-        }
+        throw new Error(response.status === 401 ? "Username or password did not match." : "Login failed. Check that the Blog API is running.");
+      }
+
+      completeLogin();
+      loginError = "";
+      try {
+        const iconResponse = await fetch(`${PUBLIC_API_BASE_URL}/users/icon`, {
+          method: "GET",
+          credentials: "include"
+        });
+        if (iconResponse.ok) iconName.set(await iconResponse.json());
+      } catch {
+        // The account can still sign in if an optional avatar request fails.
       }
 
       window.location.reload();
     } catch (error) {
-      displayloginFailed = true;
+      loginError = error instanceof Error ? error.message : "Login failed.";
     }
   }
 </script>
@@ -92,8 +85,8 @@
 {#if displayUserPopUpwindow}
   <button class="overlay" on:click={closeUserPopUpwindow}>
     <button on:click|stopPropagation style="background-color: transparent; border: none;">
-      {#if displayloginFailed}
-        <AlertWindow message="login failed" on:confirm={() => (displayloginFailed = false)} />
+      {#if loginError}
+        <AlertWindow message={loginError} on:confirm={() => (loginError = "")} />
         <!-- pass the message prop to the alertWindow component -->
       {/if}
 
@@ -108,6 +101,7 @@
             </div>
 
             <p class="welcomeMsg">Welcome to Pinkbook</p>
+            <p class="demo-account-hint">Local demo account — username <strong>showcase</strong>, password <strong>blog-showcase-demo</strong></p>
             <form on:submit={handleLogin}>
               <div class="userInput">
                 <div class="form-group input-container input-username">
@@ -162,6 +156,16 @@
     margin: 40px 0px;
     text-align: left;
     font-family: "Arial", sans-serif;
+  }
+
+  .demo-account-hint {
+    margin: 0 0 1.5rem;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    background: #fff5f6;
+    color: #5f4b4d;
+    font-size: 0.9rem;
+    text-align: left;
   }
 
   .userInput {

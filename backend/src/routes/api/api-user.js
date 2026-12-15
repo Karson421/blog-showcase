@@ -31,9 +31,6 @@ router.get("/withoutAuth", async (req, res) => {
 
 router.post("/register",uploadIcon, async (req, res) => {
   try {
-    console.log("request body:", req.body);    
-    console.log("request file:", req.file);
-
     const data = req.body;
     if (req.file) {
       data.icon = req.file.filename; 
@@ -43,7 +40,7 @@ router.post("/register",uploadIcon, async (req, res) => {
     const newUser = await createUser(user);
     return res.status(201).location(`/api/users/${newUser.id}`).json(newUser);
   } catch (e) {
-    return res.status(400).json({ error: e.message });
+    return res.status(400).json({ error: e.message || "Could not create account." });
   }   
 });
 
@@ -59,9 +56,6 @@ router.delete("/", requiresAuthentication, async (req, res) => {
 router.patch("/", requiresAuthentication, uploadIcon, async (req, res) => {
   const username = getUsernameFromJWT(req.cookies.authToken);
   const id = await getIdByUsername(username);
-  console.log("request body:", req.body);
-  console.log("request file:", req.file);
-
     const data = req.body;
     if (req.file) {
       data.icon = req.file.filename; 

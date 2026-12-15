@@ -5,14 +5,18 @@ import bcrypt from 'bcrypt';
 
 const userSchema = yup
     .object({
-        username: yup.string().required(),
+        username: yup.string().trim().min(3).max(50).required(),
         fname: yup.string(),
         lname: yup.string(),
         description: yup.string(),
-        dob: yup.date(),
-        pwd: yup.string(),
+        dob: yup.date().nullable().transform((value, originalValue) => originalValue === "" ? null : value),
+        pwd: yup.string().min(8).nullable(),
         icon: yup.string()
     });
+
+const createUserSchema = userSchema.shape({
+    pwd: yup.string().min(8).required()
+});
 
 async function saltNewUser(user) {
     const saltRounds = 10;
@@ -20,13 +24,12 @@ async function saltNewUser(user) {
         return user;
     }
     user.pwd = await bcrypt.hash(user.pwd, saltRounds);
-    console.log("Salted Password:", user.pwd);
     return user;
 }
 
 export async function createUser(user) {
     try {
-        let newUser = userSchema.validateSync(user, {
+        let newUser = createUserSchema.validateSync(user, {
             abortEarly: false,
             stripUnknown: true
         });
@@ -45,16 +48,20 @@ export async function createUser(user) {
             newUser.icon
         );
 
-        newUser.id = response.lastID;
-        return newUser;
+        const { pwd, ...publicUser } = newUser;
+        publicUser.id = response.lastID;
+        return publicUser;
     } catch (error) {
         throw new Error(`Error creating user: ${error.message}`);
     }
 }
 
 export async function authenticateUser(username, pwd) {
+    if (typeof username !== 'string' || typeof pwd !== 'string' || !username || !pwd) {
+        return null;
+    }
     const db = await getDatabase();
-    const user = await db.get('SELECT * FROM users WHERE username = ?', username);
+    const user = await db.get('SELECT id, username, pwd FROM users WHERE username = ?', username.trim());
     if (!user) {
         return null;
     }
@@ -69,13 +76,16 @@ export async function authenticateUser(username, pwd) {
 
 export async function getUsers() {
     const db = await getDatabase();
-    const users = await db.all('SELECT * FROM users');
+    const users = await db.all('SELECT id, username, fname, lname, description, dob, icon FROM users');
     return users;
 }
 
 export async function getUsersByUsername(username) {
     const db = await getDatabase();
-    const user = await db.get('SELECT * FROM users WHERE username = ?', username);
+    const user = await db.get(
+        'SELECT id, username, fname, lname, description, dob, icon FROM users WHERE username = ?',
+        username
+    );
     return user;
 }
 
@@ -87,8 +97,6 @@ export async function updateUser(user, id) {
     });
 
     const saltedUser = await saltNewUser(newUser);
-    console.log("1234");
-    console.log(newUser);
 
     const db = await getDatabase();
     const response = await updateDatabase(db, "users", saltedUser, id);

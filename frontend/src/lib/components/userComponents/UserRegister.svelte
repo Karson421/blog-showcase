@@ -85,12 +85,11 @@
 
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.message);
+        throw new Error(error.error || error.message || "Could not create account.");
       }
 
       const data = await response.json();
       console.log("Registration successful:", data);
-      logedIn.set(true);
 
       const loginResponse = await fetch(`${PUBLIC_API_BASE_URL}/auth`, {
         method: "POST",
@@ -104,8 +103,8 @@
       if (!loginResponse.ok) {
         throw new Error("login failed");
       } else {
-        const logedInData = await loginResponse.json();
-        console.log("login successful:", logedInData);
+        await loginResponse.json();
+        logedIn.set(true);
         try {
           const response = await fetch(`${PUBLIC_API_BASE_URL}/users/icon`, {
             method: "GET",
@@ -128,6 +127,8 @@
       }
     } catch (error) {
       console.error("Registration error:", error);
+      alertMessage = error instanceof Error ? error.message : "Could not create account.";
+      diapalyAlert = true;
     } finally {
       loading = false;
     }
@@ -191,7 +192,7 @@
           <label for="lname">last name</label>
         </div>
         <div class="form-group input-container">
-          <input type="password" id="pwd" bind:value={user.pwd} placeholder=" " required />
+          <input type="password" id="pwd" bind:value={user.pwd} placeholder=" " minlength="8" required />
           <label for="pwd">password</label>
         </div>
         

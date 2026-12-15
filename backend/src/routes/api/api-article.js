@@ -10,6 +10,16 @@ import { requiresAuthentication } from "../../middleware/auth-middleware.js";
 
 const router = express.Router();
 
+function escapeArticleText(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;")
+    .replace(/\r?\n/g, "<br>");
+}
+
 
 
 // Configure Multer to handle image uploads
@@ -25,8 +35,6 @@ const upload = multer({ storage });
 router.get("/", async (req, res) => {
   try {
     const { search, filterBy, sortBy, order, userId, exactDate } = req.query;
-    console.log("🛠  Received request parameters:", { search, filterBy, sortBy, order, userId, exactDate });
-
     const articles = await getAllArticles(search, filterBy, sortBy, order, userId, exactDate);
     res.json(articles);
   } catch (err) {
@@ -66,8 +74,6 @@ router.get("/:id", async (req, res) => {
 // Add an article (login required)
 router.post("/new", requiresAuthentication, upload.single("image"), async (req, res) => {
   try {
-    console.log("🛠️ Creating article. Received user:", req.user);
-    
     if (!req.user) {
       return res.status(401).json({ error: "Unauthorized: No user session" });
     }
@@ -75,14 +81,13 @@ router.post("/new", requiresAuthentication, upload.single("image"), async (req, 
     const { title, content } = req.body;
     //Get userId from session
     const userId = req.user.id; 
-    console.log("✅ User ID:", userId);
-
     if (!title || !content) {
       return res.status(400).json({ error: "Title and content are required" });
     }
 
     const imageUrl = req.file ? req.file.filename : null;
-    const article = await addArticle({ title, content, userId, imageUrl });
+    const safeContent = `<p>${escapeArticleText(content)}</p>`;
+    const article = await addArticle({ title: title.trim(), content: safeContent, userId, imageUrl });
     
     res.status(201).json(article);
   } catch (err) {
@@ -115,7 +120,12 @@ router.put("/:id/edit", requiresAuthentication, upload.single("image"), async (r
 
     const imageUrl = req.file ? req.file.filename : null;
 
-    const updatedArticle = await updateArticle(req.params.id, { title, content, ...(imageUrl && { imageUrl }) });
+    const safeContent = `<p>${escapeArticleText(content)}</p>`;
+    const updatedArticle = await updateArticle(req.params.id, {
+      title: title.trim(),
+      content: safeContent,
+      ...(imageUrl && { imageUrl })
+    });
 
     res.status(200).json(updatedArticle);
   } catch (err) {
@@ -170,13 +180,15 @@ router.post("/:id/like", requiresAuthentication, async (req, res) => {
 });
 
 //delete an image from the article:
-router.delete("/:id/delete-image", async (req, res) => {
+router.delete("/:id/delete-image", requiresAuthentication, async (req, res) => {
   try {
-    console.log("🗑️ Received request to delete image for article ID:", req.params.id);
-
     const article = await getArticleById(req.params.id);
     if (!article || !article.image_url) {
       return res.status(404).json({ error: "No image found." });
+    }
+
+    if (article.user_id !== req.user.id) {
+      return res.sendStatus(403);
     }
 
 
@@ -185,7 +197,7 @@ router.delete("/:id/delete-image", async (req, res) => {
 
 
 
-    const imagePath = path.join("public/images", path.basename(article.image_url));
+    const imagePath = path.join(process.cwd(), "public/images", path.basename(article.image_url));
     if (fs.existsSync(imagePath)) {
       fs.unlinkSync(imagePath);
       console.log("✅ Image deleted from storage:", imagePath);

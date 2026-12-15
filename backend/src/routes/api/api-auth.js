@@ -1,61 +1,54 @@
 import express from "express";
 import { authenticateUser } from "../../data/user-dao.js";
-import { createUserJWT } from "../../data/jwt-util.js";
+import { createUserJWT, getUsernameFromJWT } from "../../data/jwt-util.js";
+
 const router = express.Router();
+const isProduction =
+  process.env.NODE_ENV === "production" || process.env.APP_MODE === "production";
+const authCookieOptions = {
+  httpOnly: true,
+  maxAge: 24 * 60 * 60 * 1000,
+  sameSite: "lax",
+  secure: isProduction,
+  path: "/"
+};
 
 router.post("/", async (req, res) => {
   try {
     const { username, password } = req.body;
-    console.log(req.body);
-    const user = await authenticateUser(username, password);  // Verify username and password
-    if (user) {
-      console.log(username);
-      const userToken = createUserJWT(username);   // Generate JWT token for authentication
-      console.log("got token", userToken);
-      return res.cookie("authToken", userToken, {   // Store in Cookies (httpOnly: true to prevent frontend JavaScript access)
-        httpOnly: true,
-        expires: new Date(Date.now() + 24 * 60 * 60 * 1000),
-        path: "/"
-      }).json({ username });  // Return username (for frontend display)
-    } else {
-      console.log("wrong username or password");
-      return res.sendStatus(401);
-    }
+    const user = await authenticateUser(username, password);
+    if (!user) return res.sendStatus(401);
+
+    const token = createUserJWT(user.username);
+    return res.cookie("authToken", token, authCookieOptions).json({ username: user.username });
   } catch (error) {
-    console.error(error);
+    console.error("Login failed:", error.message);
     return res.sendStatus(500);
   }
 });
 
-router.post("/update", async (req, res) => {  // Used to update authToken (e.g., after user information is modified)
+router.post("/update", (req, res) => {
   try {
-    const { username } = req.body;
-    if (username) {
-      const userToken = createUserJWT(username);  // Generate new token with just the username
-      return res.cookie("authToken", userToken, {
-        httpOnly: true,
-        expires: new Date(Date.now() + 24 * 60 * 60 * 1000),
-        path: "/"
-      }).json({ username });
-    } else {
-      return res.sendStatus(401);
-    }
+    const username = req.body?.username;
+    if (!username) return res.sendStatus(401);
+    const token = createUserJWT(username);
+    return res.cookie("authToken", token, authCookieOptions).json({ username });
   } catch (error) {
-    console.error(error);
+    console.error("Authentication update failed:", error.message);
     return res.sendStatus(500);
   }
 });
 
-router.delete("/", (req, res) => {  // Clear authToken to invalidate requiresAuthentication
-  return res.cookie("authToken", "", {  // Clear authToken Cookie (expire it)
-    expires: new Date(0),
-  }).sendStatus(204);
+router.delete("/", (req, res) => {
+  return res.clearCookie("authToken", authCookieOptions).sendStatus(204);
 });
 
-router.get("/check", (req, res) => {  // Check if authToken exists
-  if (req.cookies.authToken) {
+router.get("/check", (req, res) => {
+  try {
+    if (!req.cookies.authToken) return res.sendStatus(401);
+    getUsernameFromJWT(req.cookies.authToken);
     return res.sendStatus(200);
-  } else {
+  } catch {
     return res.sendStatus(401);
   }
 });
