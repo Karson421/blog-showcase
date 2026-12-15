@@ -1,0 +1,14 @@
+**/node_modules/
+**/.svelte-kit/
+**/build/
+**/dist/
+**/coverage/
+**/.env
+**/.env.*
+!**/.env.example
+**/*.sqlite
+**/*.sqlite3
+**/*.db
+**/*.log
+**/temp/
+.DS_Store
