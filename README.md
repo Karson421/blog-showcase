@@ -1,13 +1,13 @@
 # Team Blog Showcase
 
-A full-stack blog application built as a university team project. The app brings together article browsing, comments, likes and account features.
+A full-stack blog application built as a university team project. Readers can browse articles, search by title or author, comment, like posts and create an account.
 
 ## Project source and attribution
 
 - Source project: `UOA-PGCERT-LY-2024/project-group-1`, a private team repository.
-- This repository is a separate working copy. It has a new Git history and does not change the source repository.
+- This is an independent working copy with a new Git history. The source repository is unchanged.
 - This was a team project. This showcase does not claim that Karson built the full application alone.
-- Draft contribution areas from the project notes include account-related frontend and backend work, Svelte UI, avatar upload and preview, and some comment-state behavior. Karson will confirm the final scope before this copy is made public.
+- Draft contribution areas from the project notes include account-related frontend and backend work, Svelte UI, avatar upload and preview, and some comment-state behavior. Karson will confirm the final scope before public release.
 - No teammate names or contact details are reproduced here.
 
 ## Technology
@@ -19,13 +19,19 @@ SvelteKit, JavaScript, Node.js, Express and SQLite.
 Use a recent Node.js LTS release.
 
 1. In `backend/`, run `npm install`.
-2. Copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env`.
-3. In `backend/`, run `npm start`. The app creates a new empty local SQLite database from the demo schema.
-4. In `frontend/`, run `npm install` and `npm run dev -- --host 127.0.0.1 --port 5175`.
-5. Open `http://127.0.0.1:5175`.
+2. Copy `backend/.env.example` to `backend/.env`.
+3. In `backend/`, run `npm start`. The app creates the database schema and three synthetic articles. An existing empty SQLite file is initialized too.
+4. In `frontend/`, run `npm install`.
+5. Copy `frontend/.env.example` to `frontend/.env`.
+6. In `frontend/`, run `npm run dev -- --host 127.0.0.1 --port 5175`.
+7. Open `http://127.0.0.1:5175`.
 
-The local database starts empty. No original account or article records are included. The front page and empty article-list API were verified locally. Account, posting, upload and comment flows have not all been verified end to end.
+The local demo login is **showcase** / **blog-showcase-demo**. This account and password exist only to make the local showcase easy to try. You can also register a separate local account. Local demo data is seeded outside production mode. Set `APP_MODE=production` or `NODE_ENV=production` for production behavior. Production mode does not seed the demo account or articles and requires a strong `JWT_KEY`.
 
-## Configuration and scope
+The article editor is local and does not need a TinyMCE cloud key. User-created article text is escaped before it is rendered as HTML.
 
-Local environment files, generated databases, dependencies and build output are excluded. Image files are included with the source snapshot. Confirm the team's and image owners' sharing terms before public release. This repository has no open-source license.
+## Test
+
+From `backend/`, run `npm test`. The integration test starts with a pre-existing empty SQLite file and exercises schema creation, demo seed data, CORS, login, authenticated profile access, registration, article creation and reading, and persistence after restart.
+
+The front page and backend production build were also checked locally. Team account and article records from the original project are not included. Existing image files are included with the source snapshot. This repository has no open-source license.

@@ -1,55 +1,49 @@
 import sqlite3 from "sqlite3";
-import { Database, open } from "sqlite";
-import fs from "fs";
+import { open } from "sqlite";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { seedShowcaseData } from "./showcase-seed.js";
 
-/** @type Database<sqlite3.Database, sqlite3.Statement> */
-let db;
+let databasePromise;
 
-/**
- * Opens the database if it's not already open, then returns it.
- *
- * @returns {Promise<Database<sqlite3.Database, sqlite3.Statement>>} the database
- */
+const defaultSchemaPath = fileURLToPath(new URL("../sql/demo-schema.sql", import.meta.url));
+
 export async function getDatabase() {
-  if (!db) {
-    db = await openDatabase();
+  if (!databasePromise) {
+    databasePromise = openDatabase().catch((error) => {
+      databasePromise = undefined;
+      throw error;
+    });
   }
-  return db;
+  return databasePromise;
 }
 
-/**
- * Opens the database identified in the DB_FILENAME env variable.
- * Then, if it didn't already exist, initializes it.
- *
- * @returns {Promise<Database<sqlite3.Database, sqlite3.Statement>>} the database
- */
 async function openDatabase() {
-  const dbExists = fs.existsSync(process.env.DB_FILENAME);
-  const db = await open({
-    filename: process.env.DB_FILENAME,
-    driver: sqlite3.Database
-  });
+  const databasePath = process.env.DB_FILENAME || "./data/blog-showcase.sqlite";
+  if (databasePath !== ":memory:") {
+    fs.mkdirSync(path.dirname(path.resolve(databasePath)), { recursive: true });
+  }
 
-  // Enable foreign keys
+  const db = await open({ filename: databasePath, driver: sqlite3.Database });
   await db.exec("PRAGMA foreign_keys = ON");
 
-  if (!dbExists) {
-    console.log(`Database ${process.env.DB_FILENAME} doesn't exist.`);
-    await initDatabase(db);
+  const schemaPath = process.env.DB_INIT_SCRIPT || defaultSchemaPath;
+  await db.exec(fs.readFileSync(schemaPath, "utf8"));
+
+  const isProduction =
+    process.env.NODE_ENV === "production" || process.env.APP_MODE === "production";
+  if (!isProduction && process.env.APP_MODE !== "empty") {
+    await seedShowcaseData(db);
   }
 
   return db;
 }
 
-/**
- * Initializes the database using the init script provided in the DB_INIT_SCRIPT env variable.
- *
- * @param {Database<sqlite3.Database, sqlite3.Statement>} db the database to initialize
- */
-async function initDatabase(db) {
-  const initScript = process.env.DB_INIT_SCRIPT;
-  console.log(`Initializing database using init script ${initScript}`);
-  const sql = fs.readFileSync(initScript).toString();
-  await db.exec(sql);
-  console.log("Database initialized successfully!");
+export async function closeDatabase() {
+  if (databasePromise) {
+    const db = await databasePromise;
+    await db.close();
+    databasePromise = undefined;
+  }
 }

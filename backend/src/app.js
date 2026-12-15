@@ -1,4 +1,3 @@
-// Configure environment variables
 import dotenv from "dotenv";
 dotenv.config();
 
@@ -6,40 +5,68 @@ import express from "express";
 import cors from "cors";
 import morgan from "morgan";
 import cookieParser from "cookie-parser";
+import fs from "node:fs";
+import path from "node:path";
+import routes from "./routes/routes.js";
+import { closeDatabase, getDatabase } from "./data/database.js";
 
-// Set's our port to the PORT environment variable, or 3000 by default if the env is not configured.
-const PORT = process.env.PORT ?? 3000;
+const port = Number(process.env.PORT || 3030);
+const isProduction =
+  process.env.NODE_ENV === "production" || process.env.APP_MODE === "production";
 
-// Creates the express server
+if (isProduction && !process.env.JWT_KEY) {
+  throw new Error("JWT_KEY must be configured when NODE_ENV or APP_MODE is production.");
+}
+if (!process.env.JWT_KEY && !isProduction) {
+  process.env.JWT_KEY = "local-blog-showcase-only-secret-change-before-deployment";
+}
+
+const allowedOrigins = new Set([
+  "http://localhost:5175",
+  "http://127.0.0.1:5175",
+  ...(process.env.FRONTEND_ORIGIN || "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean)
+]);
+
 const app = express();
-
-/**
- * Configure middleware (logging, CORS support, JSON parsing support,
- * static files support, cookie parser)
- *
- * CORS is configured to allow cookies and these two origins from fetch() requests.
- * Feel free to reconfigure if required, or add your own middleware.
- */
+app.disable("x-powered-by");
 app.use(morgan("dev"));
 app.use(cookieParser());
 app.use(
   cors({
-    origin: [`http://localhost:${PORT}`, process.env.FRONTEND_ORIGIN],
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.has(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error("This origin is not allowed by the local showcase API."));
+      }
+    },
     credentials: true
   })
 );
-app.use(express.json());
-app.use(express.static("public"));
+app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 
-// Import and use our application routes.
-import routes from "./routes/routes.js";
+const publicDirectory = path.resolve(process.cwd(), "public");
+fs.mkdirSync(path.join(publicDirectory, "images"), { recursive: true });
+app.use(express.static(publicDirectory));
 app.use("/", routes);
 
-// Make sure our database is up and running
-import { getDatabase } from "./data/database.js";
 await getDatabase();
 
-// Start the server running.
-app.listen(PORT, () => {
-  console.log(`PGCIT Final Project server listening on port ${PORT}`);
+const server = app.listen(port, "127.0.0.1", () => {
+  const address = server.address();
+  console.log(`Blog API listening on http://127.0.0.1:${address.port}`);
 });
+
+async function shutdown() {
+  server.close(async () => {
+    await closeDatabase();
+    process.exit(0);
+  });
+}
+
+process.once("SIGINT", shutdown);
+process.once("SIGTERM", shutdown);

@@ -1,5 +1,4 @@
 <script>
-  import TinyMCE from "@tinymce/tinymce-svelte";
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
   import { PUBLIC_API_BASE_URL } from "$env/static/public";
@@ -15,7 +14,6 @@
   let content = "";
   let image = null;
   let previewUrl = ""; // 新增: 用于存储预览URL
-  let apiKey = "no-api-key";
   let showWindow = false;
   let windowMessage = "";
   let showErrorWindow = false;
@@ -26,14 +24,6 @@
   let imageToDelete = null;
   // Store user information
   let user = writable(null); // ✅ 存储用户信息
-
-  let conf = {
-    toolbar:
-      "undo redo | formatselect | bold italic underline | bullist numlist| alignleft aligncenter alignright alignjustify | table",
-    menubar: false,
-    plugins: "lists table",
-    content_style: "body { font-family: Arial, sans-serif; font-size: 14px; }"
-  };
 
   //Get current user
   async function fetchUser() {
@@ -121,17 +111,20 @@
     formData.append("content", content);
     if (image) formData.append("image", image);
 
-    const res = await fetch(`${PUBLIC_API_BASE_URL}/articles/new`, {
-      method: "POST",
-      body: formData,
-      credentials: "include"
-    });
-
-    if (res.ok) {
+    try {
+      const response = await fetch(`${PUBLIC_API_BASE_URL}/articles/new`, {
+        method: "POST",
+        body: formData,
+        credentials: "include"
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || "Could not publish this article.");
+      }
       windowMessage = "Article created successfully!";
       showWindow = true;
-    } else {
-      errorWindowMessage = "Failed to create article. Please try again.";
+    } catch (error) {
+      errorWindowMessage = error instanceof Error ? error.message : "Could not publish this article.";
       showErrorWindow = true;
     }
   }
@@ -202,9 +195,16 @@
     <label for="title">Title:</label>
     <input type="text" id="title" bind:value={title} placeholder="Enter article title" required />
 
-    <!-- WYSIWYG Editor -->
+    <!-- Local editor, with no external API key or service required. -->
     <label for="content">Content:</label>
-    <TinyMCE {apiKey} bind:value={content} {conf} />
+    <textarea
+      id="content"
+      class="article-content"
+      bind:value={content}
+      placeholder="Write your article here"
+      rows="12"
+      required
+    ></textarea>
 
     <div class="file-input-container">
       <label for="image" class="file-input-label">
@@ -311,6 +311,23 @@
   }
 
   input[type="text"]:focus {
+    outline: none;
+    border-color: pink;
+    box-shadow: 0 0 0 2px rgba(255, 192, 203, 0.2);
+  }
+
+  .article-content {
+    width: 100%;
+    min-height: 18rem;
+    padding: 14px 16px;
+    border: 1px solid #ddd;
+    border-radius: 14px;
+    font: inherit;
+    line-height: 1.6;
+    resize: vertical;
+  }
+
+  .article-content:focus {
     outline: none;
     border-color: pink;
     box-shadow: 0 0 0 2px rgba(255, 192, 203, 0.2);

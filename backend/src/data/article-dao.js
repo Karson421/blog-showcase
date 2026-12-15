@@ -24,6 +24,14 @@ export async function getAllArticles(
   exactDate = null
 ) {
   const db = await getDatabase();
+  const searchText = String(search ?? "").replace(/[“”„‟❝❞＂]/g, '"').trim();
+  const sortColumns = {
+    date_time: "a.date_time",
+    title: "a.title",
+    username: "u.username"
+  };
+  const sortColumn = sortColumns[sortBy] || sortColumns.date_time;
+  const sortOrder = String(order).toUpperCase() === "ASC" ? "ASC" : "DESC";
 
   let query = `
     SELECT a.id, a.title, a.content, a.date_time, u.username, u.icon,
@@ -37,36 +45,33 @@ export async function getAllArticles(
   let params = [];
 
   // Handle precise search (remove Unicode quotes & spaces)
-  search = search.replace(/[“”„‟❝❞＂]/g, '"').trim();
-
-  if (search.startsWith('"') && search.endsWith('"')) {
+  if (searchText.startsWith('"') && searchText.endsWith('"')) {
     // Remove quotes and trim spaces
-    search = search.slice(1, -1).trim();
+    const exactSearch = searchText.slice(1, -1).trim();
 
     if (filterBy === "title") {
       // Precisely match whole words
       query += ` AND LOWER(' ' || a.title || ' ') LIKE LOWER(?)`;
       // Ensure the search matches whole words
-      params.push(`% ${search} %`);
+      params.push(`% ${exactSearch} %`);
     } else if (filterBy === "username") {
       // Let SQLite replace _ with and ensure whole word matching
       query += ` AND LOWER(' ' || REPLACE(u.username, '_', ' ') || ' ') LIKE LOWER(?)`;
-      params.push(`% ${search} %`);
+      params.push(`% ${exactSearch} %`);
     }
   }
   // Handle fuzzy search (still replace _ with )
   else if (filterBy === "username") {
     query += ` AND LOWER(REPLACE(u.username, '_', ' ')) LIKE LOWER(?)`;
-    params.push(`%${search}%`);
+    params.push(`%${searchText}%`);
   }
   else {
     query += ` AND LOWER(a.title) LIKE LOWER(?)`;
-    params.push(`%${search}%`);
+    params.push(`%${searchText}%`);
   }
 
 
   if (filterBy === "date_time" && exactDate && exactDate !== "null") {
-    console.log("📌 Filtering dates:", exactDate);
     query += " AND strftime('%Y-%m-%d', a.date_time) = ?";
     params.push(exactDate);
   }
@@ -77,10 +82,7 @@ export async function getAllArticles(
     params.push(userId);
   }
 
-  query += ` ORDER BY ${sortBy === "username" ? "u.username" : `a.${sortBy}`} ${order};`;
-
-  console.log("🔍 Generated SQL Query:", query);
-  console.log("📝 Query Params:", params);
+  query += ` ORDER BY ${sortColumn} ${sortOrder};`;
 
   return await db.all(query, params);
 }
