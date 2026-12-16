@@ -194,4 +194,9 @@
   .dropdownButton:hover {
     background-color: #f0f0f0;
   }
+  .dropdown-content { min-width: 190px; padding: 8px; margin-top: 10px; border: 1px solid #e9e2d9; border-radius: 14px; background: #fffdfa; box-shadow: 0 18px 45px rgba(30, 40, 44, .16); }
+  .dropdownButton { border-radius: 8px; color: #35454b; }
+  .dropdownButton:hover { background: #f4efe8; }
+  .iconImg { box-shadow: 0 0 0 3px #f1e9df; transition: box-shadow .2s ease; }
+  .loggedIcon:hover .iconImg { box-shadow: 0 0 0 4px #dec9b8; }
 </style>

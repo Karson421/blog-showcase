@@ -386,4 +386,16 @@
     gap: 10px;
     width: 100%;
   }
+
+  /* Shared journal treatment for account panels. */
+  .security-container { width: min(460px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; box-sizing: border-box; padding: 30px; border: 1px solid #e8ded3; border-radius: 18px; background: #fffdfa; opacity: 1; box-shadow: 0 28px 80px rgba(25, 34, 37, .22); }
+  .SecurityTitle { font-family: Georgia, serif; font-size: 1.8rem; font-weight: 400; letter-spacing: -.035em; color: #26353b; border-color: #eee7de; text-transform: none; }
+  .userInput { border: 1px solid #e9e3da; outline: 0; border-radius: 12px; overflow: hidden; background: #fff; }
+  .form-group { border-color: #eeeae4; }
+  .form-group input, .form-group textarea { color: #283b43; background: transparent; font: inherit; }
+  .form-group input:focus-visible, .form-group textarea:focus-visible { outline: 2px solid #bd806b; outline-offset: -2px; }
+  .securityBtn { border-radius: 9px; background: #283b43; color: #fff; transition: background .2s ease, transform .2s ease; }
+  .securityBtn:hover { background: #3b555d; }
+  @media (max-width: 540px) { .security-container { padding: 24px 20px; } }
+  .overlay { background: rgba(25, 34, 37, .46); backdrop-filter: blur(7px); }
 </style>

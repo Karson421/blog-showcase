@@ -1,5 +1,26 @@
 <script>
   import "$lib/css/app.css";
+  import { onMount } from "svelte";
+  let glow;
+  onMount(() => {
+    const media = window.matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
+    if (!media.matches || !glow) return;
+    let frame = 0;
+    let x = 0, y = 0;
+    function move(event) {
+      x = event.clientX; y = event.clientY;
+      if (!frame) frame = requestAnimationFrame(() => {
+        glow.style.setProperty("--glow-x", `${x}px`);
+        glow.style.setProperty("--glow-y", `${y}px`);
+        glow.classList.add("visible");
+        frame = 0;
+      });
+    }
+    function leave() { glow.classList.remove("visible"); }
+    window.addEventListener("pointermove", move, { passive: true });
+    document.documentElement.addEventListener("pointerleave", leave);
+    return () => { window.removeEventListener("pointermove", move); document.documentElement.removeEventListener("pointerleave", leave); if (frame) cancelAnimationFrame(frame); };
+  });
   import UserControl from "$lib/components/userComponents/UserControl.svelte";
   import AddButton from "$lib/components/AddButton.svelte";
   import { page } from "$app/stores";
@@ -22,6 +43,7 @@
   $: isArticleDetail = /^\/articles\/[^/]+$/.test(path);
 </script>
 
+<div class="pointer-glow" bind:this={glow} aria-hidden="true"></div>
 <div class="page">
   <div class="page-container">
     <div class="header">
@@ -112,6 +134,10 @@
 </div>
 
 <style>
+  .pointer-glow { position: fixed; inset: 0; z-index: 30; pointer-events: none; opacity: 0; background: radial-gradient(380px circle at var(--glow-x, -500px) var(--glow-y, -500px), rgba(209, 155, 122, .075), transparent 70%); transition: opacity .4s ease; }
+  .pointer-glow.visible { opacity: 1; }
+  @media (prefers-reduced-motion: reduce), (hover: none) { .pointer-glow { display: none; } }
+
   :global(body) {
     scrollbar-width: none; /* Firefox */
     -ms-overflow-style: none; /* IE and Edge */
