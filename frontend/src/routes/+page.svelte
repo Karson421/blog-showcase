@@ -1,6 +1,7 @@
 <script>
   import { PUBLIC_API_BASE_URL, PUBLIC_IMAGES_URL } from "$env/static/public";
   import { onMount } from "svelte";
+  import StorySearch from "$lib/components/StorySearch.svelte";
   import { iconName, logedIn } from "$lib/store/userStore";
 
   export let data;
@@ -141,14 +142,11 @@
       </p>
       <a class="text-link" href="#stories">Explore the stories <span aria-hidden="true">↓</span></a>
     </div>
-    <div class="intro-art" aria-hidden="true">
-      <div class="art-orbit orbit-one"></div>
-      <div class="art-orbit orbit-two"></div>
-      <div class="art-sun"></div>
-      <span class="art-word art-word-one">observe</span>
-      <span class="art-word art-word-two">wonder</span>
-      <span class="art-caption">small things, considered</span>
-    </div>
+    <aside class="intro-note" aria-label="About Pinkbook">
+      <span class="note-label">A NOTE FROM THE JOURNAL</span>
+      <p>Good stories make the everyday feel a little bigger.</p>
+      <a href="#stories">Browse the latest <span aria-hidden="true">↗</span></a>
+    </aside>
   </section>
 
   {#if featuredArticle}
@@ -180,45 +178,7 @@
       <span class="story-count">{articles.length} {articles.length === 1 ? "story" : "stories"}</span>
     </div>
 
-    <form class="discovery-bar" on:submit|preventDefault={handleSearch}>
-      <label class="search-field">
-        <span class="sr-only">Search by title or writer</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" />
-          <path d="m16 16 4 4" />
-        </svg>
-        {#if filterBy === "date_time"}
-          <input aria-label="Filter by date" type="date" bind:value={exactDate} on:change={handleSearch} />
-        {:else}
-          <input
-            aria-label="Search stories"
-            type="search"
-            bind:value={searchQuery}
-            placeholder="Find a story or writer"
-          />
-        {/if}
-      </label>
-      <label class="select-field">
-        <span class="sr-only">Search field</span>
-        <select bind:value={filterBy} on:change={handleFilterChange} aria-label="Search field">
-          <option value="title">Title</option>
-          <option value="username">Writer</option>
-          <option value="date_time">Date</option>
-        </select>
-      </label>
-      <label class="select-field sort-field">
-        <span class="sr-only">Sort stories by</span>
-        <select bind:value={sortBy} on:change={fetchArticles} aria-label="Sort stories by">
-          <option value="date_time">Newest</option>
-          <option value="title">Title</option>
-          <option value="username">Writer</option>
-        </select>
-      </label>
-      <button class="sort-direction" type="button" on:click={toggleOrder} aria-label={order === "DESC" ? "Sort descending" : "Sort ascending"}>
-        {order === "DESC" ? "↓" : "↑"}
-      </button>
-      <button class="search-button" type="submit">Search</button>
-    </form>
+    <StorySearch bind:searchQuery bind:filterBy bind:sortBy bind:order bind:exactDate on:change={fetchArticles} />
 
     {#if loadError}
       <div class="empty-state" role="alert">
@@ -281,15 +241,11 @@
   .text-link { display: inline-flex; align-items: center; gap: 10px; border: 0; padding: 0; background: none; color: #9f5c4a; font: inherit; font-size: 0.9rem; font-weight: 700; text-decoration: none; cursor: pointer; }
   .text-link span { transition: transform 180ms ease; }
   .text-link:hover span { transform: translate(3px, 2px); }
-  .intro-art { position: relative; width: 280px; height: 235px; justify-self: center; overflow: hidden; border-radius: 48% 52% 44% 56% / 49% 45% 55% 51%; background: #efe6da; }
-  .art-sun { position: absolute; top: 35px; left: 95px; width: 92px; height: 92px; border-radius: 50%; background: #d9896a; box-shadow: 0 0 0 18px rgba(217, 137, 106, 0.12); }
-  .art-orbit { position: absolute; border: 1px solid rgba(105, 116, 104, 0.5); border-radius: 50%; transform: rotate(-28deg); }
-  .orbit-one { top: 27px; left: 35px; width: 210px; height: 160px; }
-  .orbit-two { top: 17px; left: 59px; width: 168px; height: 198px; transform: rotate(34deg); }
-  .art-word { position: absolute; color: #59645b; font-family: Georgia, serif; font-size: 1.05rem; font-style: italic; }
-  .art-word-one { top: 54px; left: 25px; transform: rotate(-55deg); }
-  .art-word-two { right: 16px; bottom: 57px; transform: rotate(52deg); }
-  .art-caption { position: absolute; bottom: 22px; left: 50%; color: #7b766d; font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; transform: translateX(-50%); white-space: nowrap; }
+  .intro-note { justify-self:end; max-width:260px; padding:28px; border:1px solid #e2d8ca; border-radius:4px; background:#f4eee4; box-shadow:12px 12px 0 #e8ded1; }
+  .note-label { font-size:.62rem; font-weight:700; letter-spacing:.16em; color:#977866; }
+  .intro-note p { margin:25px 0; font-family:Georgia,serif; font-size:1.45rem; line-height:1.35; color:#35434a; }
+  .intro-note a { color:#805d4d; font-size:.78rem; font-weight:700; text-decoration:none; }
+  @media(max-width:600px) { .intro-note { justify-self:stretch; max-width:none; padding:20px; margin:8px 12px 8px 0; } .intro-note p { margin:12px 0; font-size:1.15rem; } }
   .featured-story { min-height: 300px; display: grid; grid-template-columns: 1.1fr 0.9fr; overflow: hidden; margin: 0 0 66px; border: 1px solid #eae5dc; border-radius: 8px; background: #eeebe4; color: inherit; text-decoration: none; transition: box-shadow 180ms ease, transform 180ms ease; }
   .featured-story:hover { box-shadow: 0 18px 38px rgba(48, 43, 35, 0.11); transform: translateY(-3px); }
   .featured-image { width: 100%; height: 100%; min-height: 300px; object-fit: cover; }
@@ -306,17 +262,6 @@
   .section-heading .eyebrow { margin-bottom: 8px; }
   .section-heading h2 { margin-bottom: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(1.7rem, 3vw, 2.35rem); font-weight: 400; letter-spacing: -0.035em; }
   .story-count { padding-bottom: 5px; color: #737b7d; font-size: 0.8rem; }
-  .discovery-bar { display: flex; align-items: center; gap: 8px; max-width: 700px; margin: 0 0 28px; padding: 7px; border: 1px solid #e5e1d9; border-radius: 6px; background: #fff; box-shadow: 0 5px 16px rgba(52, 44, 34, 0.035); }
-  .search-field { min-width: 180px; display: flex; flex: 1; align-items: center; gap: 10px; padding: 0 10px; }
-  .search-field svg { width: 18px; height: 18px; flex: 0 0 auto; fill: none; stroke: #8c9697; stroke-width: 1.6; }
-  .search-field input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: #273239; font: inherit; font-size: 0.87rem; }
-  .search-field input::placeholder { color: #9aa0a0; }
-  .select-field select { min-height: 38px; border: 0; border-left: 1px solid #eeeae3; padding: 0 10px; background: #fff; color: #59646a; font: inherit; font-size: 0.78rem; cursor: pointer; }
-  .sort-field select { max-width: 104px; }
-  .sort-direction { width: 36px; height: 36px; border: 0; border-radius: 4px; background: #f3eee7; color: #755c50; font-size: 1.1rem; cursor: pointer; transition: background 160ms ease; }
-  .sort-direction:hover { background: #eae0d5; }
-  .search-button { min-height: 38px; border: 0; border-radius: 4px; padding: 0 17px; background: #283b43; color: white; font: inherit; font-size: 0.8rem; font-weight: 650; cursor: pointer; transition: background 160ms ease; }
-  .search-button:hover { background: #38545d; }
   .story-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
   .story-card { min-width: 0; overflow: hidden; border: 1px solid #e9e5dd; border-radius: 6px; background: #fff; transition: transform 180ms ease, box-shadow 180ms ease; }
   .story-card:hover { box-shadow: 0 14px 30px rgba(42, 39, 33, 0.09); transform: translateY(-3px); }
@@ -342,7 +287,6 @@
   @media (max-width: 850px) {
     .home-shell { padding: 34px 22px 28px; }
     .intro { grid-template-columns: 1fr 240px; gap: 20px; }
-    .intro-art { width: 220px; height: 205px; }
     .featured-story { min-height: 260px; }
     .featured-image { min-height: 260px; }
     .story-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
@@ -353,14 +297,6 @@
     .intro-copy { padding: 14px 0 12px; }
     .intro h1 { max-width: 440px; font-size: clamp(2.45rem, 12vw, 3.5rem); }
     .intro-text { font-size: 0.94rem; }
-    .intro-art { width: 160px; height: 130px; justify-self: end; margin: -8px 8px 0 0; }
-    .art-sun { top: 21px; left: 56px; width: 60px; height: 60px; }
-    .orbit-one { top: 17px; left: 18px; width: 126px; height: 94px; }
-    .orbit-two { top: 9px; left: 38px; width: 90px; height: 112px; }
-    .art-word { font-size: 0.75rem; }
-    .art-word-one { top: 28px; left: 14px; }
-    .art-word-two { right: 5px; bottom: 34px; }
-    .art-caption { bottom: 10px; font-size: 0.48rem; }
     .featured-story { grid-template-columns: 1fr; margin-bottom: 46px; }
     .featured-image { min-height: 190px; max-height: 220px; }
     .featured-copy { padding: 23px 22px 24px; }
@@ -370,12 +306,6 @@
     .section-heading { align-items: end; gap: 10px; }
     .section-heading h2 { font-size: 1.65rem; }
     .story-count { flex-shrink: 0; font-size: 0.72rem; }
-    .discovery-bar { display: grid; grid-template-columns: 1fr auto auto; gap: 5px; }
-    .search-field { grid-column: 1 / -1; min-height: 39px; }
-    .select-field select { padding: 0 6px; font-size: 0.75rem; }
-    .sort-field { justify-self: end; }
-    .sort-field select { max-width: 92px; }
-    .search-button { padding: 0 11px; }
     .story-grid { grid-template-columns: 1fr; gap: 14px; }
     .card-image-wrap { aspect-ratio: 1.8; }
     .card-copy { padding: 16px 16px 18px; }
