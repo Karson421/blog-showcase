@@ -3,6 +3,7 @@
   import { displayLogin } from "../store/userStore";
   import { tick } from "svelte";
   import { commentAmount } from "../store/commentStore";
+  import { PUBLIC_API_BASE_URL, PUBLIC_IMAGES_URL } from "$env/static/public";
   export let comment={};
   export let replyContent;
   export let replyBoxVisible;
@@ -26,7 +27,10 @@
 
   // Confirm comment deletion
   async function confirmDelete() {
-    const res = await fetch(`http://localhost:3000/api/comments/${comment.id}`, { method: "DELETE" });
+    const res = await fetch(`${PUBLIC_API_BASE_URL}/comments/${comment.id}`, {
+      method: "DELETE",
+      credentials: "include"
+    });
     if (res.ok) {
       comment.deleted = true; 
       // Mark as deleted and trigger Svelte update
@@ -46,7 +50,7 @@
       displayLogin.set(true);
       return;
     }
-    const res = await fetch(`http://localhost:3000/api/comments/${comment.id}/like`, {
+    const res = await fetch(`${PUBLIC_API_BASE_URL}/comments/${comment.id}/like`, {
       method: comment.userLiked ? "DELETE" : "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
@@ -82,7 +86,7 @@
   <div class="comment-item" style="margin-left: {comment.displayLayer == 1 ? '0px' : '10px'}">
     <div class="comment-content">
       <div class="user-info">
-        <img class="user-avatar" src={`http://localhost:3000/images/${comment.icon}`} alt={comment.username} />
+        <img class="user-avatar" src={`${PUBLIC_IMAGES_URL}/${comment.icon || "avatar1.jpg"}`} alt="" />
         <span class="username">{comment.username}</span>
         <span class="comment-time">{comment.date_time}</span>
       </div>
@@ -172,22 +176,20 @@
   
     <style>
     .comment-item {
-      border-left: 2px solid #FFE4E1;
+      border-left: 2px solid #e8ddd2;
       margin: 12px 0;
       padding-left: 5px;
     }
   
     .comment-content {
       background: white;
-      padding: 10px 15px;
-      border-radius: 15px;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-      transition: transform 0.2s ease;
+      padding: 14px 16px;
+      border: 1px solid #ece8e1;
+      border-radius: 4px;
     }
   
     .comment-content:hover {
-      transform: translateY(-2px) scale(1.01);
-      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      border-color: #ded6ca;
     }
   
     .user-info {
@@ -234,7 +236,7 @@
   
     .reply-username {
       font-weight: 600;
-      color: pink;
+      color: #a2604d;
     }
   
     .icon-btn {
@@ -243,17 +245,16 @@
       gap: 6px;
       padding: 4px 6px;
       border: none;
-      border-radius: 20px;
-      background: linear-gradient(90deg, pink, #FFE4E1);
-      color: white;
+      border-radius: 3px;
+      background: transparent;
+      color: #657077;
       font-size: 0.75rem;
       cursor: pointer;
       transition: all 0.2s ease;
     }
   
     .icon-btn:hover {
-      transform: scale(1.05);
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      color: #a2604d;
     }
   
     .icon-btn svg {
@@ -329,7 +330,7 @@
       flex: 1;
       padding: 8px 12px;
       border: 1px solid rgba(0, 0, 0, 0.1);
-      border-radius: 15px;
+      border-radius: 4px;
       font-size: 0.9rem;
       background: rgba(255, 255, 255, 0.8);
       transition: all 0.2s ease;
@@ -337,24 +338,23 @@
     
     .reply-input:focus {
       outline: none;
-      border-color: pink;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      border-color: #ba7963;
+      box-shadow: 0 0 0 3px rgba(186, 121, 99, 0.12);
       background: white;
     }
     
     .reply-submit {
       padding: 8px 16px;
       border: none;
-      border-radius: 20px;
-      background: linear-gradient(90deg, pink, #FFE4E1);
+      border-radius: 4px;
+      background: #283b43;
       color: white;
       cursor: pointer;
       transition: all 0.2s ease;
     }
     
     .reply-submit:hover:not(:disabled) {
-      transform: scale(1.05);
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      background: #38545d;
     }
     
     .reply-submit:disabled {

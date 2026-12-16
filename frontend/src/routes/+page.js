@@ -8,7 +8,11 @@ const ARTICLES_URL = `${PUBLIC_API_BASE_URL}/articles`;
  * You may need other *.js files with other load functions too.
  */
 export async function load({ fetch }) {
-  const response = await fetch(ARTICLES_URL, { credentials: "include" });
-  const articles = await response.json();
-  return { articles };
+  try {
+    const response = await fetch(ARTICLES_URL, { credentials: "include" });
+    if (!response.ok) return { articles: [], initialLoadError: true };
+    return { articles: await response.json(), initialLoadError: false };
+  } catch {
+    return { articles: [], initialLoadError: true };
+  }
 }

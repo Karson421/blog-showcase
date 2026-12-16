@@ -19,12 +19,17 @@
 
   $: path = $page.url.pathname;
   $: isEditPage = path.includes('edit');
+  $: isArticleDetail = /^\/articles\/[^/]+$/.test(path);
 </script>
 
 <div class="page">
   <div class="page-container">
     <div class="header">
       <nav>
+        <a href="/" class="brand" aria-label="Pinkbook Journal home">
+          <span class="brand-name">pinkbook</span>
+          <span class="brand-caption">JOURNAL</span>
+        </a>
         <span class="nav-links">
           <a href="/" class:active={path === "/"} class="nav-option">Explore</a>
           <a href="/articles/new" class:active={path === "/articles/new"} class="nav-option">New</a>
@@ -47,7 +52,7 @@
     </div>
   </div>
 
-  {#if !isEditPage}
+  {#if !isEditPage && !isArticleDetail && path !== "/myArticles"}
     <div class="add-button-container">
       <AddButton />
     </div>
@@ -119,25 +124,49 @@
     min-height: 100vh;
     display: flex;
     flex-direction: column;
-    background: #fff5f5;
+    background: #f8f7f4;
   }
 
   .header {
-    background: white;
-    padding: 1rem;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    background: rgba(248, 247, 244, 0.94);
+    border-bottom: 1px solid #e9e4dc;
+    padding: 0.7rem 2rem;
     position: sticky;
     top: 0;
     z-index: 30;
+    backdrop-filter: blur(14px);
   }
 
   nav {
-    max-width: 1200px;
+    max-width: 1280px;
     margin: 0 auto;
     display: flex;
-    justify-content: space-between;
+    gap: 30px;
     align-items: center;
     z-index: 20;
+  }
+
+  .brand {
+    display: flex;
+    flex-direction: column;
+    min-width: 120px;
+    color: #283b43;
+    text-decoration: none;
+    line-height: 1;
+  }
+
+  .brand-name {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.35rem;
+    letter-spacing: -0.04em;
+  }
+
+  .brand-caption {
+    margin-top: 5px;
+    color: #9a7665;
+    font-size: 0.52rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
   }
 
   .nav-links {
@@ -149,48 +178,48 @@
 
   .nav-option {
     text-decoration: none;
-    color: #333;
+    color: #536066;
     font-weight: 500;
-    padding: 8px 16px;
-    border-radius: 20px;
+    padding: 8px 12px;
+    border-radius: 4px;
     transition: all 0.3s ease;
   }
 
   .nav-option:hover {
-    background: rgba(255, 182, 193, 0.2);
+    background: #eee9e1;
   }
 
   .nav-option.active {
-    background: lightpink;
-    color: white;
+    background: #e9e3d9;
+    color: #344950;
   }
 
   .content {
     flex: 1;
-    margin: 40px;
+    box-sizing: border-box;
     max-width: 1200px;
     margin: 0 auto;
     width: 100%;
+    min-width: 0;
   }
 
   .add-button-container {
     position: fixed;
-    bottom: 40px;
-    left: 50%;
-    transform: translateX(-50%);
+    right: 24px;
+    bottom: 24px;
     z-index: 50;
     opacity: 95%;
   }
 
   :global(.add-button) {
-    background: linear-gradient(90deg, pink, #ffe4e1);
+    background: #283b43;
     border: none;
     border-radius: 25px;
     padding: 12px 30px;
     color: white;
     font-weight: bold;
     cursor: pointer;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 5px 14px rgba(31, 47, 54, 0.15);
     transition:
       transform 0.3s ease,
       box-shadow 0.3s ease;
@@ -198,22 +227,47 @@
 
   :global(.add-button:hover) {
     transform: translateY(-2px);
-    box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
+    box-shadow: 0 8px 19px rgba(31, 47, 54, 0.2);
   }
 
   @media (max-width: 768px) {
+    .header { padding: 0.65rem 14px; }
+    nav { gap: 12px; }
+    .brand { min-width: auto; }
+    .brand-name { font-size: 1.15rem; }
     .nav-links {
-      gap: 10px;
+      gap: 3px;
     }
 
     .nav-option {
-      padding: 6px 12px;
-      font-size: 14px;
+      padding: 7px 8px;
+      font-size: 13px;
     }
 
     .content {
       padding: 10px;
     }
+
+    .add-button-container {
+      right: 14px;
+      bottom: 14px;
+      display: none;
+    }
+
+    :global(.add-article-btn) {
+      min-width: 0;
+      padding: 10px 15px;
+      border-radius: 999px;
+      font-size: 13px;
+    }
+  }
+
+  @media (max-width: 420px) {
+    .brand-caption { display: none; }
+    .brand { min-width: 77px; }
+    .nav-links { gap: 0; }
+    .nav-option { padding: 7px 6px; font-size: 12px; }
+    .user-control { gap: 2px; }
   }
 
   .search-container-nav {

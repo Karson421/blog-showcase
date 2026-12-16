@@ -86,8 +86,12 @@ test("fresh empty SQLite file supports the complete local blog flow", async (t) 
   const initialArticlesResponse = await fetch(`${server.baseUrl}/api/articles?sortBy=not-a-column`);
   assert.equal(initialArticlesResponse.status, 200);
   const initialArticles = await initialArticlesResponse.json();
-  assert.equal(initialArticles.length, 3);
-  assert.ok(initialArticles.every((article) => article.username === "showcase"));
+  assert.equal(initialArticles.length, 12);
+  assert.equal(new Set(initialArticles.map((article) => article.username)).size, 4);
+  const seededCommentsResponse = await fetch(`${server.baseUrl}/api/comments/${initialArticles[0].id}`);
+  assert.equal(seededCommentsResponse.status, 200);
+  const seededComments = await seededCommentsResponse.json();
+  assert.equal(seededComments.length, 2);
 
   const loginResponse = await fetch(`${server.baseUrl}/api/auth`, {
     method: "POST",
@@ -140,6 +144,13 @@ test("fresh empty SQLite file supports the complete local blog flow", async (t) 
   assert.equal(newUserLogin.status, 200);
   const newUserCookie = newUserLogin.headers.get("set-cookie").split(";")[0];
 
+  const seededComment = seededComments[0];
+  const unauthorizedCommentDelete = await fetch(`${server.baseUrl}/api/comments/${seededComment.id}`, {
+    method: "DELETE",
+    headers: { Origin: origin, Cookie: newUserCookie }
+  });
+  assert.equal(unauthorizedCommentDelete.status, 403);
+
   const createArticleResponse = await fetch(`${server.baseUrl}/api/articles/new`, {
     method: "POST",
     headers: {
@@ -164,9 +175,28 @@ test("fresh empty SQLite file supports the complete local blog flow", async (t) 
   assert.match(article.content, /&lt;script&gt;/);
   assert.doesNotMatch(article.content, /<script>/);
 
+  const spoofedCommentResponse = await fetch(`${server.baseUrl}/api/comments`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Origin: origin,
+      Cookie: newUserCookie
+    },
+    body: JSON.stringify({
+      content: "A comment posted by the authenticated test user.",
+      user_id: 1,
+      article_id: createdArticle.id
+    })
+  });
+  assert.equal(spoofedCommentResponse.status, 201);
+  const createdComment = await spoofedCommentResponse.json();
+  assert.equal(createdComment.user_id, newUser.id);
+
   await server.stop();
   server = await startServer(databasePath);
   const persistedResponse = await fetch(`${server.baseUrl}/api/articles`);
   assert.equal(persistedResponse.status, 200);
-  assert.equal((await persistedResponse.json()).length, 4);
+  assert.equal((await persistedResponse.json()).length, 13);
+  const persistedComments = await fetch(`${server.baseUrl}/api/comments/${initialArticles[0].id}`);
+  assert.equal((await persistedComments.json()).length, 2);
 });

@@ -30,31 +30,6 @@
   let order = "DESC";
   let exactDate = "";
 
-  let searchWrapper;
-  let minScale = 0.8;
-  let navbarHeight = 80;
-  let isFixed = false;
-
-  onMount(() => {
-    const handleScroll = () => {
-      if (!searchWrapper) return;
-
-      const scrollPosition = window.scrollY || document.documentElement.scrollTop;
-
-      if (scrollPosition > navbarHeight) {
-        isFixed = true;
-        searchWrapper.style.transform = `scale(${minScale})`;
-      } else {
-        isFixed = false;
-        const scale = Math.max(minScale, 1 - (scrollPosition / navbarHeight) * (1 - minScale));
-        searchWrapper.style.transform = `scale(${scale})`;
-      }
-    };
-
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  });
-
   /** Get user information */
   async function fetchUser() {
     try {
@@ -64,16 +39,17 @@
       });
       if (res.ok) {
         const userData = await res.json();
-        // Update store
         user.set(userData);
+        user_id = userData.id;
+        return userData;
       } else {
-        console.error("User is not logged in. Redirecting...");
         displayLogin.set(true);
       }
     } catch {
       errorWindowMessage = "Error fetching user.";
       showErrorWindow = true;
     }
+    return null;
   }
 
   /** Get articles by user ID */
@@ -131,6 +107,12 @@
     fetchMyArticles();
   }
 
+  function getImageUrl(article) {
+    const image = article.image_path || article.image_url;
+    if (!image) return "";
+    return `${PUBLIC_IMAGES_URL}/${image.split("/").pop()}`;
+  }
+
   /** Delete article */
   function confirmDeleteArticle(id) {
     articleToDelete = id;
@@ -178,9 +160,8 @@
 
   // Fetch user information first, then get articles when the component loads
   onMount(async () => {
-    await fetchUser();
-    // Automatically fetch articles when user data is updated
-    $user && fetchMyArticles();
+    const currentUser = await fetchUser();
+    if (currentUser) fetchMyArticles();
   });
 
   onMount(async () => {
@@ -219,38 +200,46 @@
   <title>My Articles</title>
 </svelte:head>
 
-<div class="search-container" class:fixed={isFixed}>
-  <div class="search-wrapper" bind:this={searchWrapper}>
+<main class="library-shell">
+  <header class="library-heading">
+    <p class="eyebrow">PINKBOOK JOURNAL <span>·</span> YOUR SPACE</p>
+    <h1>Your stories</h1>
+    <p>Manage the ideas you have shared with the community.</p>
+  </header>
+
+<div class="search-container">
+  <div class="search-wrapper">
     <div class="search-bar">
       <div class="sort-container">
-        <select bind:value={sortBy} on:change={handleSort}>
+        <select aria-label="Sort stories by" bind:value={sortBy} on:change={handleSort}>
           <option value="date_time">Date</option>
           <option value="title">Title</option>
         </select>
 
-        <button on:click={toggleOrder} class="order-button">
+        <button type="button" aria-label={order === "DESC" ? "Sort descending" : "Sort ascending"} on:click={toggleOrder} class="order-button">
           {order === "DESC" ? "⬇" : "⬆"}
         </button>
       </div>
 
       {#if filterBy === "date_time"}
         <span class="date-label">Select date:</span>
-        <input type="date" bind:value={exactDate} on:change={handleSearch} />
+        <input aria-label="Filter by date" type="date" bind:value={exactDate} on:change={handleSearch} />
       {:else}
-        <input 
+        <input
+          aria-label="Search your stories"
           type="text" 
           bind:value={searchQuery} 
-          placeholder="Search..." 
-          style="background: transparent; border: none; outline: none; font-size: 18px;"
+          placeholder="Search your stories"
+          class="search-input"
         />
       {/if}
 
-      <select bind:value={filterBy} on:change={handleFilterChange}>
+      <select aria-label="Search field" bind:value={filterBy} on:change={handleFilterChange}>
         <option value="title">Title</option>
         <option value="date_time">Date</option>
       </select>
 
-      <button on:click={handleSearch}>Search</button>
+      <button type="button" on:click={handleSearch}>Search</button>
     </div>
   </div>
 </div>
@@ -279,7 +268,7 @@
         <div class="article">
           <a href={`/articles/${article.id}`}>
             <div class="article-content">
-              <img src="{PUBLIC_IMAGES_URL}/{article.image_url}" alt={article.title} />
+              <img src={getImageUrl(article)} alt="" loading="lazy" />
               <h2>{article.title}</h2>
               <div class="article-meta">
                 <div>Published on: {article.date_time}</div>
@@ -302,6 +291,8 @@
   <p class="no-articles">Please log in to view your articles.</p>
 {/if}
 
+</main>
+
 {#if showDeleteWindow}
   <DeleteConfirmWindow
     message={confirmMessage}
@@ -315,236 +306,52 @@
 {/if}
 
 <style>
-  .search-container {
-    padding: 10px 0;
-    transition: all 0.3s ease;
-    z-index: 31;
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 60%;
-    display: block;
-  }
-
-  .search-container.fixed {
-    position: fixed;
-    top: 0;
-  }
-
-  .search-wrapper {
-    margin: 0 auto;
-    transition: transform 0.3s ease;
-    transform-origin: top center;
-  }
-
-  .search-bar {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 20px;
-    background: rgba(255, 245, 245);
-    border-radius: 30px;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-    height: 50px;
-    justify-content: space-evenly;
-    flex-wrap: wrap;
-  }
-
-  .sort-container {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    border-right: #acacac 1px solid;
-    padding-right: 10px;
-    height: 90%;
-  }
-
-  .search-bar input {
-    flex: 1;
-    border: none;
-    outline: none;
-    font-size: 18px;
-  }
-
-  .search-bar select {
-    border: none;
-    outline: none;
-    background: transparent;
-    padding: 5px;
-    font-size: 18px;
-    color: #666;
-  }
-
-  .search-bar button {
-    background: linear-gradient(90deg, pink, #ffe4e1);
-    border: none;
-    padding: 8px 16px;
-    border-radius: 20px;
-    color: white;
-    cursor: pointer;
-    transition: transform 0.2s ease;
-    width: 70px;
-    height: 35px;
-    font-size: 13px;
-  }
-
-  .search-bar button:hover {
-    transform: scale(1.05);
-  }
-
-  .order-button {
-    background: linear-gradient(90deg, pink, #ffe4e1);
-    border: none;
-    padding: 8px 16px;
-    border-radius: 20px;
-    color: white;
-    cursor: pointer;
-    transition: transform 0.2s ease;
-    width: 70px;
-    height: 30px;
-  }
-
-  .date-label {
-    color: #666;
-    font-size: 14px;
-    white-space: nowrap;
-    margin-right: 10px;
-  }
-
-  .no-articles {
-    text-align: center;
-    margin-top: 50px;
-    color: #666;
-    font-size: 1.2em;
-  }
-
-  .articleWithoutImg {
-    display: -webkit-box;
-    -webkit-line-clamp: 15;
-    line-clamp: 10;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    padding: 0 15px;
-    margin-bottom: 10px;
-  }
-
-  .articles {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 20px;
-    padding: 20px;
-    margin-top: 100px;
-  }
-
-  .article {
-    background: white;
-    border-radius: 15px;
-    overflow: hidden;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-    transition: transform 0.3s ease;
-    display: flex;
-    flex-direction: column; /* 使内容垂直排列 */
-  }
-
-  .article:hover {
-    transform: translateY(-5px) scale(1.02) rotate(0.5deg);
-    box-shadow: 0 8px 15px rgba(0, 0, 0, 0.2);
-    z-index: 0;
-  }
-
-  .article img {
-    width: 100%;
-    height: 250px;
-    object-fit: cover;
-  }
-
-  .article-content {
-    padding: 15px;
-    flex: 1; /* Make the content area occupy the remaining space */
-  }
-
-  .article h2 {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    padding: 0 15px;
-    margin-bottom: 10px;
-  }
-
-  .article-meta {
-    margin-left: 15px;
-    margin-right: 15px;
-    color: #666;
-    font-size: 0.9em;
-  }
-
-  .article-preview {
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    padding: 0 15px;
-    z-index: 0;
-  }
-
-  .button-container {
-    padding: 15px;
-    padding-top: 0;
-    text-align: right; /* Align the button to the right */
-    margin-top: auto; /* Push the button to the bottom of the container */
-  }
-
-  .delete-button {
-    background: linear-gradient(90deg, pink, #ffe4e1);
-    border: none;
-    padding: 8px 16px;
-    border-radius: 20px;
-    color: white;
-    cursor: pointer;
-    transition: transform 0.2s ease;
-  }
-
-  .delete-button:hover {
-    transform: scale(1.05);
-  }
-
-  a {
-    text-decoration: none;
-    color: inherit;
-  }
-
-  @media (max-width: 1080px) {
-    .articles {
-      margin-top: 150px;
-    }
-    .search-bar {
-       padding: 10px 10px;
-       flex-direction: column;
-       gap: 10px;
-       height: auto;
-       padding: 15px;
-       align-items: center;
-     }
-     .sort-container {
-       width: 100%;
-       justify-content: center;
-       border-right: none;
-       padding-right: 0;
-     }
-     .right-search-container {
-       width: 100%;
-       justify-content: center;
-       flex-direction: column;
-       gap: 10px;
-     }
-    .search-container{
-      z-index: 29;
-      width: 80%;
-    }
-    .search-container.fixed {
-      position: absolute;
-      top: 0;
-    }
+  .library-shell { box-sizing: border-box; width: 100%; max-width: 1200px; margin: 0 auto; padding: 42px 32px 80px; }
+  .library-heading { margin: 0 0 26px; }
+  .eyebrow { margin: 0 0 10px; color: #8b6d5f; font-size: .68rem; font-weight: 700; letter-spacing: .16em; }
+  .eyebrow span { padding: 0 6px; color: #d18a75; }
+  .library-heading h1 { margin: 0 0 8px; color: #202b34; font-family: Georgia, "Times New Roman", serif; font-size: clamp(2.2rem, 5vw, 3.2rem); font-weight: 400; letter-spacing: -.045em; }
+  .library-heading > p:last-child { margin: 0; color: #687378; font-size: .9rem; }
+  .search-container { margin-bottom: 22px; }
+  .search-wrapper { width: 100%; }
+  .search-bar { display: grid; grid-template-columns: auto minmax(170px, 1fr) auto auto; align-items: center; gap: 10px; padding: 12px; border: 1px solid #e8e2d9; border-radius: 6px; background: #fff; }
+  .sort-container { display: flex; align-items: center; gap: 8px; }
+  .search-bar input, .search-bar select { box-sizing: border-box; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid #e1ddd5; border-radius: 4px; background: #fff; color: #465359; font: inherit; font-size: .82rem; }
+  .search-bar input:focus, .search-bar select:focus { outline: none; border-color: #ba7963; box-shadow: 0 0 0 3px rgba(186, 121, 99, .1); }
+  .search-bar .search-input { width: 100%; }
+  .search-bar button { height: 40px; padding: 0 17px; border: 0; border-radius: 4px; background: #283b43; color: white; font: inherit; font-size: .82rem; cursor: pointer; }
+  .search-bar button:hover { background: #38545d; }
+  .search-bar .order-button { width: 40px; padding: 0; background: #f2eee8; color: #45545a; font-size: 1rem; }
+  .date-label { color: #697579; font-size: .78rem; white-space: nowrap; }
+  .articles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .article { display: flex; min-width: 0; flex-direction: column; overflow: hidden; border: 1px solid #e9e5dd; border-radius: 6px; background: white; transition: transform .2s ease, box-shadow .2s ease; }
+  .article:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(52, 44, 34, .09); }
+  .article > a { display: block; flex: 1; color: inherit; text-decoration: none; }
+  .article img { display: block; width: 100%; aspect-ratio: 1.7; object-fit: cover; background: #eee9e0; }
+  .article-content { padding: 18px; }
+  .article-content:has(> img) { padding: 0 0 18px; }
+  .article-content:has(> img) h2, .article-content:has(> img) .article-meta, .article-content:has(> img) .article-preview { margin-right: 18px; margin-left: 18px; }
+  .article h2 { display: -webkit-box; overflow: hidden; margin: 0 0 9px; color: #26353b; font-family: Georgia, "Times New Roman", serif; font-size: 1.25rem; font-weight: 400; letter-spacing: -.02em; line-height: 1.25; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .article-meta { margin: 0 0 12px; color: #89918f; font-size: .72rem; }
+  .article-preview, .articleWithoutImg { display: -webkit-box; overflow: hidden; color: #667276; font-size: .84rem; line-height: 1.6; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+  .articleWithoutImg { padding: 0; margin: 0; }
+  .article-preview :global(p), .articleWithoutImg :global(p) { margin: 0 0 6px; }
+  .button-container { display: flex; justify-content: flex-end; padding: 0 18px 16px; }
+  .delete-button { padding: 8px 13px; border: 1px solid #eadbd3; border-radius: 4px; background: #fff9f5; color: #985d4d; font: inherit; font-size: .75rem; cursor: pointer; }
+  .delete-button:hover { background: #f6e6df; }
+  .no-articles { max-width: 560px; margin: 36px auto; padding: 28px; border: 1px solid #e9e5dd; background: #fff; color: #687378; text-align: center; }
+  @media (max-width: 900px) { .articles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 600px) {
+    .library-shell { padding: 28px 16px 64px; }
+    .library-heading { margin-bottom: 20px; }
+    .search-bar { grid-template-columns: 1fr auto; gap: 8px; }
+    .sort-container { grid-column: 1 / -1; }
+    .search-bar .search-input { grid-column: 1 / -1; }
+    .search-bar select { width: 100%; }
+    .search-bar button:not(.order-button) { justify-self: end; }
+    .articles { grid-template-columns: 1fr; gap: 14px; }
+    .article img { aspect-ratio: 1.8; }
+    .article-content { padding: 16px; }
+    .article-content:has(> img) h2, .article-content:has(> img) .article-meta, .article-content:has(> img) .article-preview { margin-right: 16px; margin-left: 16px; }
   }
 </style>
