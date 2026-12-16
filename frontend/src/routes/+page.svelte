@@ -39,7 +39,9 @@
     "woman-7009979_1920.jpg": "Photography"
   };
 
-  $: featuredArticle = articles[0];
+  const featuredArticle = (data.articles ?? []).find((article) =>
+    article.title === "The useful beauty of everyday objects"
+  ) ?? (data.articles ?? [])[0];
 
   onMount(() => {
     checkLogin();
@@ -202,8 +204,7 @@
       </div>
     {:else}
       <div class="story-grid">
-        {#each articles as article, index (article.id)}
-          {#if index !== 0 || articles.length === 1}
+        {#each articles as article (article.id)}
             <article class="story-card">
               <a href={`/articles/${article.id}`} class="story-card-link">
                 <div class="card-image-wrap">
@@ -226,7 +227,6 @@
                 </div>
               </a>
             </article>
-          {/if}
         {/each}
       </div>
     {/if}
