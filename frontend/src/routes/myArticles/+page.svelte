@@ -29,6 +29,10 @@
   let sortBy = "date_time";
   let order = "DESC";
   let exactDate = "";
+  let searchContainer;
+  let isPinned = false;
+  let filtersOpen = false;
+  let shrinkProgress = 0;
 
   /** Get user information */
   async function fetchUser() {
@@ -112,6 +116,53 @@
     if (!image) return "";
     return `${PUBLIC_IMAGES_URL}/${image.split("/").pop()}`;
   }
+
+  onMount(() => {
+    if (!searchContainer) return;
+
+    const header = document.querySelector(".header");
+    let stickyTop = Math.ceil(header?.getBoundingClientRect().height ?? 68) + 8;
+    let naturalTop = searchContainer.getBoundingClientRect().top + window.scrollY;
+    let pinThreshold = Math.max(0, naturalTop - stickyTop);
+    let frame = 0;
+
+    searchContainer.style.setProperty("--sticky-top", `${stickyTop}px`);
+
+    function update() {
+      const transitionStart = Math.max(0, pinThreshold - 104);
+      shrinkProgress = Math.min(1, Math.max(0, (window.scrollY - transitionStart) / 104));
+      isPinned = window.scrollY >= pinThreshold;
+      if (!isPinned) filtersOpen = false;
+    }
+
+    function scheduleUpdate() {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        update();
+      });
+    }
+
+    function handleResize() {
+      stickyTop = Math.ceil(header?.getBoundingClientRect().height ?? 68) + 8;
+      searchContainer.style.setProperty("--sticky-top", `${stickyTop}px`);
+      if (!isPinned) {
+        naturalTop = searchContainer.getBoundingClientRect().top + window.scrollY;
+        pinThreshold = Math.max(0, naturalTop - stickyTop);
+      }
+      scheduleUpdate();
+    }
+
+    update();
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", handleResize);
+
+    return () => {
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", handleResize);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  });
 
   /** Delete article */
   function confirmDeleteArticle(id) {
@@ -207,22 +258,34 @@
     <p>Manage the ideas you have shared with the community.</p>
   </header>
 
-<div class="search-container">
+<div
+  class="search-container"
+  class:is-pinned={isPinned}
+  class:filters-open={filtersOpen}
+  bind:this={searchContainer}
+  style:--search-scale={1 - shrinkProgress * 0.045}
+>
   <div class="search-wrapper">
     <div class="search-bar">
-      <div class="sort-container">
-        <select aria-label="Sort stories by" bind:value={sortBy} on:change={handleSort}>
-          <option value="date_time">Date</option>
-          <option value="title">Title</option>
-        </select>
+      <div class="search-options">
+        <div class="sort-container">
+          <select aria-label="Sort stories by" bind:value={sortBy} on:change={handleSort}>
+            <option value="date_time">Date</option>
+            <option value="title">Title</option>
+          </select>
 
-        <button type="button" aria-label={order === "DESC" ? "Sort descending" : "Sort ascending"} on:click={toggleOrder} class="order-button">
-          {order === "DESC" ? "⬇" : "⬆"}
-        </button>
+          <button type="button" aria-label={order === "DESC" ? "Sort descending" : "Sort ascending"} on:click={toggleOrder} class="order-button">
+            {order === "DESC" ? "⬇" : "⬆"}
+          </button>
+        </div>
+
+        <select aria-label="Search field" bind:value={filterBy} on:change={handleFilterChange}>
+          <option value="title">Title</option>
+          <option value="date_time">Date</option>
+        </select>
       </div>
 
       {#if filterBy === "date_time"}
-        <span class="date-label">Select date:</span>
         <input aria-label="Filter by date" type="date" bind:value={exactDate} on:change={handleSearch} />
       {:else}
         <input
@@ -234,12 +297,16 @@
         />
       {/if}
 
-      <select aria-label="Search field" bind:value={filterBy} on:change={handleFilterChange}>
-        <option value="title">Title</option>
-        <option value="date_time">Date</option>
-      </select>
-
       <button type="button" on:click={handleSearch}>Search</button>
+      <button
+        type="button"
+        class="filters-toggle"
+        aria-expanded={filtersOpen}
+        on:click={() => (filtersOpen = !filtersOpen)}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" /></svg>
+        {filtersOpen ? "Done" : "Filters"}
+      </button>
     </div>
   </div>
 </div>
@@ -312,17 +379,26 @@
   .eyebrow span { padding: 0 6px; color: #d18a75; }
   .library-heading h1 { margin: 0 0 8px; color: #202b34; font-family: Georgia, "Times New Roman", serif; font-size: clamp(2.2rem, 5vw, 3.2rem); font-weight: 400; letter-spacing: -.045em; }
   .library-heading > p:last-child { margin: 0; color: #687378; font-size: .9rem; }
-  .search-container { margin-bottom: 22px; }
-  .search-wrapper { width: 100%; }
-  .search-bar { display: grid; grid-template-columns: auto minmax(170px, 1fr) auto auto; align-items: center; gap: 10px; padding: 12px; border: 1px solid #e8e2d9; border-radius: 6px; background: #fff; }
+  .search-container { position: sticky; top: var(--sticky-top, 76px); z-index: 28; margin: 0 -12px 22px; padding: 8px 12px; border-radius: 14px; transition: background .2s ease, box-shadow .2s ease; }
+  .search-container.is-pinned { background: rgba(248, 247, 244, .94); box-shadow: 0 10px 20px -18px rgba(32, 43, 52, .55); backdrop-filter: blur(12px); }
+  .search-wrapper { width: 100%; max-width: 1040px; margin: 0 auto; transform: scale(var(--search-scale, 1)); transform-origin: top center; transition: transform .1s linear; will-change: transform; }
+  .search-bar { position: relative; display: grid; grid-template-columns: auto auto minmax(170px, 1fr) auto auto; align-items: center; gap: 9px; padding: 12px; border: 1px solid #e8e2d9; border-radius: 14px; background: rgba(255, 255, 255, .96); box-shadow: 0 8px 24px rgba(52, 44, 34, .06); transition: padding .2s ease, border-radius .2s ease, box-shadow .2s ease; }
+  .search-container.is-pinned .search-bar { gap: 8px; padding: 8px 10px; border-radius: 12px; box-shadow: 0 5px 16px rgba(52, 44, 34, .06); }
+  .search-options { display: contents; }
   .sort-container { display: flex; align-items: center; gap: 8px; }
   .search-bar input, .search-bar select { box-sizing: border-box; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid #e1ddd5; border-radius: 4px; background: #fff; color: #465359; font: inherit; font-size: .82rem; }
   .search-bar input:focus, .search-bar select:focus { outline: none; border-color: #ba7963; box-shadow: 0 0 0 3px rgba(186, 121, 99, .1); }
   .search-bar .search-input { width: 100%; }
-  .search-bar button { height: 40px; padding: 0 17px; border: 0; border-radius: 4px; background: #283b43; color: white; font: inherit; font-size: .82rem; cursor: pointer; }
+  .search-bar button { height: 40px; padding: 0 17px; border: 0; border-radius: 6px; background: #283b43; color: white; font: inherit; font-size: .82rem; cursor: pointer; transition: height .2s ease, background .15s ease; }
   .search-bar button:hover { background: #38545d; }
   .search-bar .order-button { width: 40px; padding: 0; background: #f2eee8; color: #45545a; font-size: 1rem; }
-  .date-label { color: #697579; font-size: .78rem; white-space: nowrap; }
+  .search-container.is-pinned .search-bar button, .search-container.is-pinned .search-bar input, .search-container.is-pinned .search-bar select { height: 36px; }
+  .search-bar .filters-toggle { display: none; align-items: center; gap: 6px; padding: 0 11px; background: #f2eee8; color: #45545a; white-space: nowrap; }
+  .filters-toggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+  .search-bar .filters-toggle:hover { background: #e9e3d9; }
+  .search-container.filters-open .search-options { position: absolute; top: calc(100% + 8px); right: 0; left: 0; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid #e8e2d9; border-radius: 10px; background: #fff; box-shadow: 0 14px 32px rgba(32, 43, 52, .13); }
+  .search-container.filters-open .search-options > select { flex: 1; }
+  .search-container.filters-open .sort-container select { flex: 1; }
   .articles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
   .article { display: flex; min-width: 0; flex-direction: column; overflow: hidden; border: 1px solid #e9e5dd; border-radius: 6px; background: white; transition: transform .2s ease, box-shadow .2s ease; }
   .article:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(52, 44, 34, .09); }
@@ -344,14 +420,29 @@
   @media (max-width: 600px) {
     .library-shell { padding: 28px 16px 64px; }
     .library-heading { margin-bottom: 20px; }
-    .search-bar { grid-template-columns: 1fr auto; gap: 8px; }
-    .sort-container { grid-column: 1 / -1; }
-    .search-bar .search-input { grid-column: 1 / -1; }
-    .search-bar select { width: 100%; }
+    .search-container { top: var(--sticky-top, 72px); margin-right: -8px; margin-left: -8px; padding: 7px 8px; }
+    .search-bar { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 10px; border-radius: 12px; }
+    .search-options { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; }
+    .search-options > select { flex: 1; }
+    .sort-container { flex: 1; }
+    .sort-container select { flex: 1; }
+    .search-bar .search-input { grid-column: 1; }
     .search-bar button:not(.order-button) { justify-self: end; }
+    .search-container.is-pinned .search-bar { grid-template-columns: minmax(0, 1fr) auto auto; }
+    .search-container.is-pinned:not(.filters-open) .search-options { display: none; }
+    .search-container.is-pinned .filters-toggle { display: inline-flex; }
+    .search-container.is-pinned:not(.filters-open) .search-bar .search-input { grid-column: 1; }
+    .search-container.filters-open .search-options { right: 0; left: 0; display: grid; grid-template-columns: 1fr; }
+    .search-container.filters-open .search-options > select { width: 100%; }
+    .search-container.filters-open .sort-container { width: 100%; }
+    .search-container.filters-open .sort-container select { min-width: 0; }
     .articles { grid-template-columns: 1fr; gap: 14px; }
     .article img { aspect-ratio: 1.8; }
     .article-content { padding: 16px; }
     .article-content:has(> img) h2, .article-content:has(> img) .article-meta, .article-content:has(> img) .article-preview { margin-right: 16px; margin-left: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .search-wrapper { transform: none; transition: none; }
+    .search-container, .search-bar, .search-bar button { transition: none; }
   }
 </style>
