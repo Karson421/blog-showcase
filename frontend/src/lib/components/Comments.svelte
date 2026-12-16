@@ -2,7 +2,7 @@
   import { onMount } from "svelte";
   import { writable } from "svelte/store";
   import CommentItem from "./CommentItem.svelte";
-  import { PUBLIC_API_BASE_URL} from "$env/static/public";
+  import { PUBLIC_API_BASE_URL } from "$env/static/public";
   import { displayLogin } from "../store/userStore";
   import { commentAmount } from "../store/commentStore";
   
@@ -95,12 +95,12 @@
 
   // Fetch comments and likes
   async function fetchComments() {
-    const res = await fetch(`http://localhost:3000/api/comments/${article_id}`);
+    const res = await fetch(`${PUBLIC_API_BASE_URL}/comments/${article_id}`);
     if (res.ok) {
       let commentsData = await res.json();
       // Get the like count for each comment
       for (let comment of commentsData) {
-        const likeRes = await fetch(`http://localhost:3000/api/comments/${comment.id}/likes`);
+        const likeRes = await fetch(`${PUBLIC_API_BASE_URL}/comments/${comment.id}/likes`);
         if (likeRes.ok) {
           const { likes } = await likeRes.json();
           comment.likes = likes;
@@ -131,7 +131,7 @@
       parent_cid:  null
     }
     
-    const res = await fetch("http://localhost:3000/api/comments", {
+    const res = await fetch(`${PUBLIC_API_BASE_URL}/comments`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
@@ -181,7 +181,7 @@
     const content = replyContent[parentComment.id]?.trim();
     if (!content) return;
 
-    const res = await fetch("http://localhost:3000/api/comments", {
+    const res = await fetch(`${PUBLIC_API_BASE_URL}/comments`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
@@ -269,49 +269,46 @@
 
 <style>
   .comments-container {
-    padding: 0 15px;
-    height: 100%;
+    padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 15px;
+    gap: 18px;
   }
 
   .new-comment {
     display: flex;
     gap: 10px;
-    margin-bottom: 15px;
-    overflow-y: hidden;
+    margin-bottom: 4px;
 
   }
 
   .comment-box {
     flex: 1;
     padding: 12px;
-    border: 1px solid rgba(0, 0, 0, 0.1);
-    border-radius: 15px;
+    border: 1px solid #e3dfd7;
+    border-radius: 4px;
     font-size: 0.9rem;
     transition: all 0.2s ease;
   }
 
   .comment-box:focus {
     outline: none;
-    border-color: pink;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    border-color: #ba7963;
+    box-shadow: 0 0 0 3px rgba(186, 121, 99, 0.12);
   }
 
   .comment-btn {
     padding: 8px 16px;
     border: none;
-    border-radius: 20px;
-    background: linear-gradient(90deg, pink, #FFE4E1);
+    border-radius: 4px;
+    background: #283b43;
     color: white;
     cursor: pointer;
     transition: all 0.2s ease;
   }
 
   .comment-btn:hover:not(:disabled) {
-    transform: scale(1.05);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    background: #38545d;
   }
 
   .comment-btn:disabled {
@@ -320,11 +317,9 @@
   }
 
   .comments-list {
-    flex: 1;
-    overflow-y: auto;
-    padding-right: 10px;
+    padding-right: 0;
     opacity: 1;
-    background-color: white;
+    background-color: transparent;
   }
 
   .comments-list::-webkit-scrollbar {
@@ -337,7 +332,7 @@
   }
 
   .comments-list::-webkit-scrollbar-thumb {
-    background: #FFE4E1;
+    background: #d5c6bb;
     border-radius: 3px;
   }
 

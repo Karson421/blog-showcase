@@ -1,6 +1,7 @@
 import express from "express";
 import { getCommentsWithArticleId, addComment, deleteComment, likeComment, unlikeComment, getCommentLikes,getLayer } from "../../data/comment-dao.js";
 import {requiresAuthentication} from "../../middleware/auth-middleware.js";
+import { getDatabase } from "../../data/database.js";
 
 const router = express.Router();
 
@@ -17,16 +18,17 @@ router.get("/:articleId", async (req, res) => {
 //create comment
 router.post("/", requiresAuthentication, async (req, res) => {
   try{
-    const { content, date_time, user_id, article_id, parent_cid } = req.body;
-    if (!content) {
-        return res.status(400);
-    }   
+    const { content, article_id, parent_cid } = req.body;
+    if (!String(content || "").trim()) {
+        return res.status(400).json({ message: "Comment text is required." });
+    }
     let layer = 1;
     if(parent_cid){
     const parentLayer= await getLayer(parent_cid);
+    if (!parentLayer) return res.status(404).json({ message: "Parent comment not found." });
     layer = parentLayer.layer +1;
   }
-  const newComment = await addComment(content, layer, date_time, user_id, article_id, parent_cid);
+  const newComment = await addComment(content.trim(), layer, new Date().toISOString(), req.user.id, article_id, parent_cid);
   return res.status(201).json(newComment);
   }catch(err){
     res.status(500).json({ message: "Failed to add comment", error: err.message });
@@ -34,9 +36,20 @@ router.post("/", requiresAuthentication, async (req, res) => {
 });
 
 //delete comment
-router.delete("/:id", async(req, res) => {
+router.delete("/:id", requiresAuthentication, async(req, res) => {
     try {
         const comment_id = req.params.id;
+        const db = await getDatabase();
+        const comment = await db.get(
+          `SELECT comments.user_id, articles.user_id AS article_user_id
+           FROM comments JOIN articles ON comments.article_id = articles.id
+           WHERE comments.id = ?`,
+          comment_id
+        );
+        if (!comment) return res.status(404).json({ message: "Comment not found." });
+        if (comment.user_id !== req.user.id && comment.article_user_id !== req.user.id) {
+          return res.status(403).json({ message: "You cannot delete this comment." });
+        }
         await deleteComment(comment_id);
         return res.json({message:"comment and all replies deleted."});
     } catch (err) {
@@ -47,8 +60,7 @@ router.delete("/:id", async(req, res) => {
 //like comment
 router.post("/:id/like",requiresAuthentication, async (req, res) => {
     try {
-      const { user_id } = req.body;
-      const success = await likeComment(user_id, req.params.id);
+      const success = await likeComment(req.user.id, req.params.id);
       res.json({ liked: success });
     } catch (err) {
       res.status(500).json({ error: err.message });
@@ -58,8 +70,7 @@ router.post("/:id/like",requiresAuthentication, async (req, res) => {
 //unlike comment
 router.delete("/:id/like",requiresAuthentication, async (req, res) => {
     try {
-      const { user_id } = req.body;
-      await unlikeComment(user_id, req.params.id);
+      await unlikeComment(req.user.id, req.params.id);
       res.status(204).send();
     } catch (err) {
       res.status(500).json({ error: err.message });

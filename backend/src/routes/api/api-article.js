@@ -29,7 +29,7 @@ const storage = multer.diskStorage({
     cb(null, Date.now() + path.extname(file.originalname));
   },
 });
-const upload = multer({ storage });
+const upload = multer({ storage, limits: { fileSize: 5 * 1024 * 1024 } });
 
 // Get articles (support search, sorting, and filtering by user ID)
 router.get("/", async (req, res) => {

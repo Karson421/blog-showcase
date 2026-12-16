@@ -12,29 +12,37 @@
 
 {#if $currentPath !== "/articles/new"}
   <button class="add-article-btn" on:click={navigateToNewArticle}>
-    <span style="color:brown;">Write New Article</span>
+    <span aria-hidden="true">＋</span>
+    <span>Write a story</span>
   </button>
 {/if}
 
 <style>
  
   .add-article-btn {
-    width: 200px;
-    padding: 12px 30px;
-    background: linear-gradient(90deg, pink, #FFE4E1);
-    color: #333;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-width: 174px;
+    padding: 12px 22px;
+    background: #283b43;
+    color: white;
     border: none;
-    border-radius: 25px;
-    font-size: 16px;
-    font-weight: 500;
+    border-radius: 5px;
+    font-size: 14px;
+    font-weight: 650;
     cursor: pointer;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    box-shadow: 0 7px 18px rgba(31, 47, 54, 0.18);
     transition: transform 0.3s ease, box-shadow 0.3s ease;
     text-align: center;
   }
 
   .add-article-btn:hover {
     transform: translateY(-2px);
-    box-shadow: 0 6px 8px rgba(0,0,0,0.15);
+    background: #38545d;
+    box-shadow: 0 10px 22px rgba(31, 47, 54, 0.22);
   }
+
+  .add-article-btn span:first-child { font-size: 1.1rem; font-weight: 400; }
 </style>
