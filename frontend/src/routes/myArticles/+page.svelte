@@ -238,7 +238,7 @@
         <div class="article">
           <a href={`/articles/${article.id}`}>
             <div class="article-content">
-              <img src={getImageUrl(article)} alt="" loading="lazy" />
+              <img src={getImageUrl(article)} on:error={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = "/default-story.jpg"; }} alt="" loading="lazy" />
               <h2>{article.title}</h2>
               <div class="article-meta">
                 <div>Published on: {article.date_time}</div>

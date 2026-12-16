@@ -19,6 +19,13 @@
 
   const categories = {
     "book1.jpg": "Reading",
+    "open-book.jpg": "Reading",
+    "reading.jpg": "Reading",
+    "forest.jpg": "Outdoors",
+    "hiking.jpg": "Outdoors",
+    "mountain.jpg": "Outdoors",
+    "cake.jpg": "Food",
+    "laptop.jpg": "Technology",
     "travel1.jpg": "Places",
     "climate1.jpg": "Climate",
     "paris1.jpg": "Travel",
@@ -155,6 +162,7 @@
         <img
           class="featured-image"
           src={getImageUrl(featuredArticle)}
+          on:error={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = "/default-story.jpg"; }}
           alt=""
           fetchpriority="high"
         />
@@ -201,7 +209,7 @@
                 <div class="card-image-wrap">
                   {#if getImageUrl(article)}
                     <img
-                      src={getImageUrl(article)}
+                      src={getImageUrl(article)} on:error={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = "/default-story.jpg"; }}
                       alt=""
                       loading="lazy"
                     />

@@ -32,15 +32,15 @@
     {/if}
   </label>
   <div class="options">
-    <select aria-label="Search field" bind:value={filterBy} on:change={updateFilter}>
+    <label class="select-wrap"><span>Search by</span><select aria-label="Search field" bind:value={filterBy} on:change={updateFilter}>
       <option value="title">Title</option>
       {#if !personal}<option value="username">Writer</option>{/if}
       <option value="date_time">Date</option>
-    </select>
-    <select aria-label="Sort stories by" bind:value={sortBy} on:change={() => dispatch('change')}>
+    </select></label>
+    <label class="select-wrap"><span>Sort by</span><select aria-label="Sort stories by" bind:value={sortBy} on:change={() => dispatch('change')}>
       <option value="date_time">Date</option><option value="title">Title</option>
       {#if !personal}<option value="username">Writer</option>{/if}
-    </select>
+    </select></label>
     <button class="direction" type="button" on:click={toggleOrder} aria-label={order === 'DESC' ? 'Sort descending' : 'Sort ascending'}>{order === 'DESC' ? '↓' : '↑'}</button>
   </div>
   <button class="submit" type="submit">Search</button>
@@ -56,11 +56,13 @@
   input { width:100%; min-width:0; border:0; outline:0; color:#273239; background:transparent; font:inherit; font-size:.85rem }
   .options { display:flex; align-items:center; gap:5px }
   select,button { min-height:38px; border:0; border-radius:7px; padding:0 10px; color:#59646a; background:#f7f5f1; font:inherit; font-size:.78rem; cursor:pointer }
+  .select-wrap { display:flex; align-items:center; gap:5px; color:#776e67; font-size:.72rem; white-space:nowrap }
+  .select-wrap select { appearance:none; padding:0 31px 0 10px; background-color:#f7f5f1; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2359646a' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 11px center }
   .direction { width:36px; font-size:1.1rem }
   .submit { padding:0 17px; background:#283b43; color:white; font-weight:650 }
   .toggle { display:none; background:#f3eee7; color:#5b4d45 }
   .pinned .toggle { display:block }
   .pinned:not(.expanded) .options { display:none }
-  @media(max-width:600px) { form { flex-wrap:wrap; top:70px } .search { flex-basis:100%; min-height:38px } .options { flex:1 } .pinned .search { flex:1; flex-basis:0 } .pinned.expanded .options { order:3; flex-basis:100% } }
+  @media(max-width:600px) { form { flex-wrap:wrap; top:70px } .search { flex-basis:100%; min-height:38px } .options { flex:1; flex-wrap:wrap } .select-wrap span { display:none } .pinned .search { flex:1; flex-basis:0 } .pinned.expanded .options { order:3; flex-basis:100% } }
   @media(prefers-reduced-motion:reduce) { form { transition:none } }
 </style>

@@ -8,6 +8,11 @@
   export let data;
   const user = writable(null);
   $: article = data.article;
+  const sourceLinks = {
+    "Walking — Henry David Thoreau (excerpt)": "https://www.gutenberg.org/ebooks/1022",
+    "On the craft of writing — Robert Louis Stevenson (excerpt)": "https://www.gutenberg.org/ebooks/492"
+  };
+  $: sourceLink = sourceLinks[article?.title];
   $: likeCount = article?.like_count ?? 0;
   let liked = false;
 
@@ -109,11 +114,14 @@
       </header>
 
       {#if getImageUrl(article)}
-        <figure class="cover-image"><img src={getImageUrl(article)} alt="" /></figure>
+        <figure class="cover-image"><img src={getImageUrl(article)} on:error={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = "/default-story.jpg"; }} alt="" /></figure>
       {/if}
 
       <div class="story-layout">
         <div class="story-body">
+          {#if sourceLink}
+            <p><a href={sourceLink} target="_blank" rel="noopener noreferrer">Read the complete work on Project Gutenberg ↗</a></p>
+          {/if}
           <div class="prose">
             {#each toParagraphs(article.content) as paragraph}
               <p>{paragraph}</p>
