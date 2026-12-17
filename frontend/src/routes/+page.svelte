@@ -1,4 +1,30 @@
 <script>
+  import { dev } from "$app/environment";
+
+  let entering = false;
+  let demoError = "";
+
+  async function enterDemo() {
+    if (entering) return;
+    entering = true;
+    demoError = "";
+    try {
+      const response = await fetch(`${PUBLIC_API_BASE_URL}/auth`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: "showcase", password: "blog-showcase-demo" })
+      });
+      if (!response.ok) throw new Error();
+      await checkLogin();
+      if (!$logedIn) throw new Error();
+    } catch {
+      demoError = "Couldn’t open the demo. Check the local API and try again.";
+    } finally {
+      entering = false;
+    }
+  }
+
   import { PUBLIC_API_BASE_URL, PUBLIC_IMAGES_URL } from "$env/static/public";
   import { onMount } from "svelte";
   import StorySearch from "$lib/components/StorySearch.svelte";
@@ -151,10 +177,19 @@
       </p>
       <a class="text-link" href="#stories">Explore the stories <span aria-hidden="true">↓</span></a>
     </div>
-    <aside class="intro-note" aria-label="About Pinkbook">
-      <span class="note-label">A NOTE FROM THE JOURNAL</span>
-      <p>Good stories make the everyday feel a little bigger.</p>
-      <a href="#stories">Browse the latest <span aria-hidden="true">↗</span></a>
+    <aside class="intro-note" aria-label="Journal shortcuts">
+      {#if dev && !$logedIn}
+        <span class="note-label">WRITER DEMO</span>
+        <p>Try writing a story or join the conversation.</p>
+        <button class="writer-demo" disabled={entering} on:click={enterDemo}>
+          {entering ? "Signing in…" : "Try the writer demo →"}
+        </button>
+        {#if demoError}<small role="alert">{demoError}</small>{/if}
+      {:else}
+        <span class="note-label">{$logedIn ? "YOUR JOURNAL" : "PINKBOOK"}</span>
+        <p>{$logedIn ? "Pick up where you left off." : "Explore the latest stories."}</p>
+        <a href={$logedIn ? "/myArticles" : "#stories"}>{$logedIn ? "My articles →" : "Browse the latest ↓"}</a>
+      {/if}
     </aside>
   </section>
 
@@ -236,6 +271,9 @@
 </main>
 
 <style>
+  .writer-demo { background:#273f43; color:white; border:0; border-radius:24px; padding:13px 18px; font-weight:600; cursor:pointer; }
+  .intro-note small { display:block; margin-top:12px; color:#963d32; }
+
   :global(body) { background: #f8f7f4; color: #202b34; }
   .home-shell { max-width: 1180px; margin: 0 auto; padding: 44px 32px 36px; }
   .intro { min-height: 272px; display: grid; grid-template-columns: 1.3fr 0.7fr; align-items: center; gap: 40px; margin-bottom: 36px; }
