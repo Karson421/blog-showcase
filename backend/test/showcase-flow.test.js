@@ -8,7 +8,7 @@ import test from "node:test";
 
 const backendDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const schemaPath = path.join(backendDirectory, "src/sql/demo-schema.sql");
-const origin = "http://127.0.0.1:5175";
+const origin = "http://localhost:5175";
 
 async function startServer(databasePath) {
   const child = spawn(process.execPath, ["src/app.js"], {
@@ -24,7 +24,7 @@ async function startServer(databasePath) {
       JWT_KEY: "test-only-blog-showcase-secret-123456",
       PORT: "0",
       FRONTEND_ORIGIN: origin,
-      PUBLIC_IMAGES_URL: "http://127.0.0.1:3030/images"
+      PUBLIC_IMAGES_URL: "http://localhost:3030/images"
     },
     stdio: ["ignore", "pipe", "pipe"]
   });
@@ -34,7 +34,7 @@ async function startServer(databasePath) {
     const timeout = setTimeout(() => reject(new Error(`Server did not start. ${output}`)), 10000);
     child.stdout.on("data", (chunk) => {
       output += chunk.toString();
-      const match = output.match(/Blog API listening on http:\/\/127\.0\.0\.1:(\d+)/);
+      const match = output.match(/Blog API listening on http:\/\/localhost:(\d+)/);
       if (match) {
         clearTimeout(timeout);
         resolve(Number(match[1]));
@@ -51,7 +51,7 @@ async function startServer(databasePath) {
 
   return {
     child,
-    baseUrl: `http://127.0.0.1:${port}`,
+    baseUrl: `http://localhost:${port}`,
     async stop() {
       if (child.exitCode !== null) return;
       child.kill("SIGTERM");

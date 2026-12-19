@@ -23,10 +23,10 @@ Use a recent Node.js LTS release.
 3. In `backend/`, run `npm start`. The app creates the database schema and seeds twelve fictional stories, four fictional local accounts, reader comments, and likes. An existing empty SQLite file is initialized too.
 4. In `frontend/`, run `npm install`.
 5. Copy `frontend/.env.example` to `frontend/.env`.
-6. In `frontend/`, run `npm run dev -- --host 127.0.0.1 --port 5175`.
-7. Open `http://127.0.0.1:5175`.
+6. In `frontend/`, run `npm run dev`.
+7. Open `http://localhost:5175`. The API runs at `http://localhost:3030/api`. Keep both URLs on localhost for session cookies.
 
-The local demo login is **showcase** / **blog-showcase-demo**. This account and password exist only to make the local showcase easy to try. The additional reader names and all sample stories and comments are fictional. Seeding is idempotent and adds missing sample records to an existing local database without deleting user-created records. You can also register a separate local account. Local demo data is seeded outside production mode. Set `APP_MODE=production` or `NODE_ENV=production` for production behavior. Production mode does not seed local accounts or sample content and requires a strong `JWT_KEY`.
+The local demo login is **showcase** / **blog-showcase-demo**. This account and password exist only to make the local showcase easy to try. The additional reader names and all sample stories and comments are fictional. Seeding is idempotent and adds missing sample records to an existing local database without deleting user-created records. You can also register a separate local account. Local demo data is seeded outside production mode. Set `APP_MODE=production` or `NODE_ENV=production` for production behavior. Production requires a strong `JWT_KEY` and an explicit frontend origin. Sample content is opt-in through `SEED_SHOWCASE=true`.
 
 The article editor is local and does not need a TinyMCE cloud key. User-created article text is escaped before it is rendered as HTML.
 

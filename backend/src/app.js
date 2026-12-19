@@ -22,7 +22,7 @@ if (!process.env.JWT_KEY && !isProduction) {
 }
 
 const allowedOrigins = new Set([
-  ...(isProduction ? [] : ["localhost","127.0.0.1"].flatMap(host => [5173,5175].map(port => "http://"+host+":"+port))),
+  ...(isProduction ? [] : ["localhost"].flatMap(host => [5173,5175].map(port => "http://"+host+":"+port))),
   ...(process.env.FRONTEND_ORIGIN || "")
     .split(",")
     .map((origin) => origin.trim())
@@ -61,9 +61,9 @@ app.use((err, req, res, next) => {
 });
 await getDatabase();
 
-const server = app.listen(port, process.env.HOST || "127.0.0.1", () => {
+const server = app.listen(port, process.env.HOST || "localhost", () => {
   const address = server.address();
-  console.log(`Blog API listening on http://127.0.0.1:${address.port}`);
+  console.log(`Blog API listening on http://localhost:${address.port}`);
 });
 
 async function shutdown() {
