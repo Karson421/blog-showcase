@@ -1,188 +1,100 @@
 <script>
-  import { createEventDispatcher } from "svelte";
   import { PUBLIC_IMAGES_URL } from "$env/static/public";
-  import { onMount } from "svelte";
-
-  const dispatch = createEventDispatcher();
-
-  const predefinedAvatars = [
-    "avatar1.jpg",
-    "avatar2.jpg",
-    "avatar3.jpg",
-    "avatar4.jpg",
-    "avatar5.jpg"
-  ];
-
-  let selectedAvatar = predefinedAvatars[0];
-  let customImage = null;
-  let previewUrl = `${PUBLIC_IMAGES_URL}/${selectedAvatar}`;
-
-  onMount(() => {
-    dispatch("select", { avatar: selectedAvatar, type: "predefined" });
-  });
-
-  function handleAvatarSelect(avatar) {
-    selectedAvatar = avatar;
-    previewUrl = `${PUBLIC_IMAGES_URL}/${avatar}`;
-    dispatch("select", { avatar, type: "predefined" });
+  import { onDestroy } from "svelte";
+  export let avatar;
+  let custom = "",
+    upload,
+    error = "";
+  function choose(value) {
+    if (custom) URL.revokeObjectURL(custom);
+    error = "";
+    custom = typeof value === "string" ? "" : URL.createObjectURL(value);
+    avatar = value;
   }
-
-  
-
-  function triggerFileInput() {
-    document.getElementById("custom-avatar").click();
-  }
-
-  function handleCustomImageUpload(event) {
-    const file = event.target.files[0];
-    if (file) {
-      customImage = file;
-      previewUrl = URL.createObjectURL(file);
-      dispatch("select", { avatar: file, type: "custom" });
+  function load(event) {
+    const image = event.currentTarget.files?.[0];
+    if (!image) return;
+    if (
+      !["image/png", "image/jpeg", "image/webp", "image/gif"].includes(
+        image.type,
+      ) ||
+      image.size > 5242880
+    ) {
+      error = "Use a JPEG, PNG, WebP or GIF under 5 MB.";
+      event.currentTarget.value = "";
+      return;
     }
+    choose(image);
   }
-
-  function handleNext() {
-    dispatch("next");
-  }
+  onDestroy(() => {
+    if (custom) URL.revokeObjectURL(custom);
+  });
 </script>
 
-<div class="avatar-container">
-  <div class="avatar-header">
-    <p class="avatar-title">Choose Your Avatar</p>
+<div class="avatar">
+  <img src={custom || PUBLIC_IMAGES_URL + "/" + avatar} alt="Selected avatar" />
+  <div>
+    <button type="button" on:click={() => upload.click()}>Upload a photo</button
+    >
+    <input
+      type="file"
+      accept="image/png,image/jpeg,image/webp,image/gif"
+      hidden
+      bind:this={upload}
+      on:change={load}
+    />
+    <div class="choices">
+      {#each [1, 2, 3, 4, 5] as n}
+        {@const file = "avatar" + n + ".jpg"}
+        <button
+          type="button"
+          aria-label={"Avatar " + n}
+          aria-pressed={avatar === file}
+          on:click={() => choose(file)}
+          ><img src={PUBLIC_IMAGES_URL + "/" + file} alt="" /></button
+        >
+      {/each}
+    </div>
   </div>
-
-  <div class="preview-container">
-    <img src={previewUrl} alt="Selected avatar" class="preview-avatar" />
-  </div>
-
-  <div class="avatars-grid">
-    {#each predefinedAvatars as avatar}
-      <button
-        class="avatar-option"
-        class:selected={selectedAvatar === avatar}
-        on:click={() => handleAvatarSelect(avatar)}
-      >
-        <img src={`${PUBLIC_IMAGES_URL}/${avatar}`} alt="Avatar option" />
-      </button>
-    {/each}
-
-    <button class="avatar-option upload-option" on:click={triggerFileInput}>
-      <label for="custom-avatar">
-        <span class="upload-icon">+</span>
-        <input
-          type="file"
-          id="custom-avatar"
-          accept="image/*"
-          on:change={handleCustomImageUpload}
-          style="display: none;"
-        />
-      </label>
-    </button>
-  </div>
-
-  <button class="next-btn" on:click={handleNext}>Next</button>
 </div>
+{#if error}<small role="alert">{error}</small>{/if}
 
 <style>
-  .avatar-container {
-    width: 40%; /* Adjusted width */
-    margin: 0 auto;
-    padding: 20px;
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    background: lightpink;
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    z-index: 11;
-  }
-
-  .avatar-header {
-    text-align: center;
-    border-bottom: 1px solid #9c9b9b;
-    padding-bottom: 10px;
-  }
-
-  .avatar-title {
-    font-size: 15px;
-    font-weight: bold;
-    margin: 0;
-    font-family: "Arial", sans-serif;
-  }
-
-  .preview-container {
-    text-align: center;
-    margin: 20px 0;
-    opacity: 1;
-  }
-
-  .preview-avatar {
-    width: 120px;
-    height: 120px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 3px solid white;
-  }
-
-  .avatars-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 20px;
-    margin: 20px 0;
-  }
-
-  .avatar-option {
-    aspect-ratio: 1;
-    border-radius: 50%;
-    overflow: hidden;
-    cursor: pointer;
-    border: 2px solid transparent;
-    transition: transform 0.2s;
-  }
-
-  .avatar-option:hover {
-    transform: scale(1.05);
-  }
-
-  .avatar-option.selected {
-    border-color: white;
-  }
-
-  .avatar-option img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    opacity: 1;
-  }
-
-  .upload-option {
-    background: rgba(255, 255, 255, 0.3);
+  .avatar,
+  .choices {
     display: flex;
+    gap: 14px;
     align-items: center;
-    justify-content: center;
   }
-
-  .upload-icon {
-    font-size: 40px;
-    color: white;
+  .choices {
+    gap: 4px;
+    flex-wrap: wrap;
   }
-
-  .next-btn {
-    width: 100%;
-    border: none;
-    border-radius: 4px;
+  img {
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  button {
+    font: 550 13px system-ui;
     cursor: pointer;
-    padding: 10px;
-    background: linear-gradient(90deg, pink, #ffe4e1);
-    transition: transform 0.2s ease;
-    height: 50px;
-    font-size: 16px;
-    margin-top: 20px;
+    color: #862951;
+    background: none;
+    border: none;
+    padding: 5px 0;
   }
-
-  .next-btn:hover {
-    transform: translateY(-3px);
+  .choices button {
+    border: 2px solid transparent;
+    border-radius: 50%;
+    padding: 2px;
+    display: flex;
+  }
+  .choices button[aria-pressed="true"] {
+    border-color: #992a55;
+  }
+  .choices img {
+    width: 27px;
+    height: 27px;
   }
 </style>

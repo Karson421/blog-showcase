@@ -30,7 +30,46 @@ const DEMO_AUTHORS = [
   }
 ];
 
+const readers = ["June Park","Theo West","Imani Reed","Lou Blake","Nina Chen","Sam Ellis","Finn Hall","Kit Bell","Ana Cruz","Ed Cooper"].map((name,i) => ({
+  username:name.toLowerCase().replace(" ",""),fname:name.split(" ")[0],lname:name.split(" ")[1],
+  icon:"avatar"+(i%5+1)+".jpg", description:"Fictional Pinkbook reader."
+}));
+DEMO_AUTHORS.push(...readers);
+
+const conversation = [
+  ["The last ferry","The windows really do turn into mirrors after dark.","I take that crossing on Thursdays. The last bit into the city is my favourite.","I’ll try sitting outside on the way back."],
+  ["A table for six","My flatmates call this fridge night.","The crunchy crumbs are such a good idea.","I tried it with half a loaf of sourdough and a lot of parsley."],
+  ["Walking","The word wildness surprised me. I kept reading it as wilderness.","I read this on a bus and got off two stops early.","The link is worth opening for the bit about sauntering.","Would love a reading group for essays this short."],
+  ["On the craft","I circled that first line twice.","My writing tutor used to ask us to hide the scaffolding.","The bit about rhythm makes more sense read aloud.","I tried reading a draft into my phone. Very humbling."],
+  ["The Sunday","Our route ends at the dairy for ice blocks.","Do you still go when it rains?","We started taking the dog down to the estuary on Sundays."],
+  ["An apple","Granny Smiths held their shape beautifully.","I made half a batch in a loaf tin.","My neighbour came back for a second slice."],
+  ["What I learned","Short stories work better for me on weeknights.","We swapped bedside chargers for reading lamps in April.","I need a book that is easy to put down!"],
+  ["A gentler","Moving email off the first screen actually worked.","Friday afternoon is my inbox reset now.","How do you handle family chats?"],
+  ["The pleasure","I found a little print shop this way.","The waterfront detour adds twelve minutes to my ride.","I miss the sound of the ferry at dusk."],
+  ["The books","My dad used to date the inside cover.","I still have a bus ticket from a secondhand copy of Emma.","A friend left me a recipe between chapters."],
+  ["A small guide","I set the coffee up the night before.","My version is five minutes on the front steps.","Keeping the phone in the kitchen helped."],
+  ["What makes","For me it was the grocer remembering my order.","Our street has a book exchange in a letterbox.","I felt this when the bakery closed."],
+  ["Notes from","Our feijoas ripened a month early.","Do you keep track of rainfall too?","I started taking photos from the same spot each season."],
+  ["A slower","One neighbourhood a day is a lovely rule.","The number 18 bus became our sightseeing tour.","We always start at a local market."],
+  ["The useful","The handle on my favourite mug fits exactly two fingers.","I kept my grandmother’s heavy brass scissors for this reason.","That yellow against the dark background is gorgeous."],
+  ["A weekday","I sent the leftovers home in jam jars.","Would this travel well for a picnic?","We tried it with pears instead."],
+  ["Small habits","Ten minutes between meetings is doable.","I leave the mat by my desk now.","A friend and I check in after each walk."],
+  ["Listening","We have a no-skip rule for the first side.","My flatmates take turns picking a record on Fridays.","I miss reading liner notes together."],
+  ["Technology","I kept calendar reminders and muted everything else.","A paper shopping list saves me so many distractions.","Which apps earned a place back on your phone?"],
+  ["Learning","My first kilometre was mostly walking.","The flat path at Mission Bay is a nice place to start.","Having a running buddy changed everything."],
+  ["Buildings","A bench in the shade can change a whole square.","I always notice where the prams can go.","Our library has those deep window seats."],
+  ["A photograph","The light on the wall caught my eye first.","I tried the same framing at sunrise.","A fixed lens made me move around a lot more."]
+];
+
 const DEMO_ARTICLES = [
+  {
+    title:"The last ferry back to Auckland", author:"showcase", daysAgo:0.15, comments:[],
+    content:"<p>I usually spend the Devonport crossing answering messages. On Friday my phone died just as the rope came in. For the first time in months I sat upstairs, on the side facing the city.</p><p>The windows turned into mirrors halfway across. Inside, a girl in a school blazer was finishing a drawing of a horse. Outside, the lights on the wharf stretched and snapped in the wake. Both scenes appeared on the same sheet of glass.</p><p>It took about twelve minutes. I keep thinking about how much of a place you can miss when you know exactly how long the trip takes.</p>"
+  },
+  {
+    title:"A table for six and the last of the bread", author:"showcase", daysAgo:0.42, comments:[],
+    content:"<p>At six we had three people for dinner. By seven we had six, a small pot of tomato soup and the end of a loaf that was too hard to slice.</p><p>Mae grated the bread straight into a pan of olive oil. We stirred until the crumbs went gold, then added lemon zest and the last few leaves of parsley. Someone brought out a tin of white beans. We put the bowls on the table and passed the pan around.</p><p>The next morning the shopping list on the fridge said just two things. More lemons. Bigger table.</p>"
+  },
   {
     title: "Walking — Henry David Thoreau (excerpt)",
     content: "<p>From Walking by Henry David Thoreau, published in 1862. This selection is presented as an excerpt, not a new article.</p><p>I wish to speak a word for Nature, for absolute Freedom and Wildness.</p><p>Read the full public-domain essay at Project Gutenberg: https://www.gutenberg.org/ebooks/1022</p>",
@@ -220,22 +259,35 @@ function timestampDaysAgo(daysAgo) {
   return date.toISOString().slice(0, 19).replace("T", " ");
 }
 
-export async function seedShowcaseData(db) {
+export async function seedShowcaseData(db, publicDemo=false) {
   const demoUser = await ensureUser(db, {
     username: process.env.DEMO_USERNAME || DEFAULT_DEMO_USERNAME,
-    password: process.env.DEMO_PASSWORD || DEFAULT_DEMO_PASSWORD,
+    password: publicDemo ? randomBytes(32).toString("hex") : process.env.DEMO_PASSWORD || DEFAULT_DEMO_PASSWORD,
     fname: "Portfolio",
     lname: "Demo",
     description: "Fictional local showcase account.",
     icon: "avatar1.jpg"
   });
 
-  const authors = new Map([[process.env.DEMO_USERNAME || DEFAULT_DEMO_USERNAME, demoUser]]);
+  const authors = new Map([["showcase", demoUser]]);
   for (const profile of DEMO_AUTHORS) {
     authors.set(profile.username, await ensureUser(db, profile));
   }
 
-  for (const article of DEMO_ARTICLES) {
+  await populate(db,authors,DEMO_ARTICLES,false);
+}
+
+export async function seedWriter(db,guest) {
+  const names=DEMO_AUTHORS.map(a=>a.username);
+  const authors = new Map((await db.all("SELECT id,username FROM users WHERE username IN ("+
+    names.map(()=>"?").join(",")+")",...names)).map(u=>[u.username,u]));
+  authors.set("showcase",guest);
+  await populate(db,authors,DEMO_ARTICLES.filter(a=>a.author==="showcase").slice(0,3),true);
+}
+
+async function populate(db,authors,articles,personal) {
+  for (const article of articles) {
+    const index=DEMO_ARTICLES.indexOf(article);
     const author = authors.get(article.author);
     let savedArticle = await db.get(
       "SELECT id FROM articles WHERE title = ? AND user_id = ?",
@@ -251,7 +303,7 @@ export async function seedShowcaseData(db) {
         author.id,
         timestampDaysAgo(article.daysAgo)
       );
-      await db.run("INSERT INTO imgs (path, article_id) VALUES (?, ?)", article.image, result.lastID);
+      if(article.image) await db.run("INSERT INTO imgs (path, article_id) VALUES (?, ?)", article.image, result.lastID);
       savedArticle = { id: result.lastID };
     }
 
@@ -261,7 +313,13 @@ export async function seedShowcaseData(db) {
       if (article.title === "The books we lend and the notes we leave") await db.run("UPDATE imgs SET path = ? WHERE article_id = ? AND path = ?", article.image, savedArticle.id, "mountain.jpg");
     }
 
-    for (const [username, content] of article.comments) {
+    if(personal) await db.run("INSERT OR IGNORE INTO demo_copies(article_id) VALUES (?)",savedArticle.id);
+    const lines=conversation.find(([start])=>article.title.startsWith(start)).slice(1);
+    const thread = [
+      ...(index>=4 && index<10 ? [] : article.comments),
+      ...lines.map((text,i)=>[readers[(index+readers.length-2+i)%readers.length].username,text])
+    ];
+    for (const [i,[username, content]] of thread.entries()) {
       const commenter = authors.get(username);
       const existingComment = await db.get(
         "SELECT id FROM comments WHERE article_id = ? AND user_id = ? AND content = ?",
@@ -274,17 +332,16 @@ export async function seedShowcaseData(db) {
           `INSERT INTO comments (content, layer, date_time, user_id, article_id)
            VALUES (?, 1, ?, ?, ?)`,
           content,
-          timestampDaysAgo(article.daysAgo - 1),
+          timestampDaysAgo(article.daysAgo * (1-(i+1)/(thread.length+1))),
           commenter.id,
           savedArticle.id
         );
       }
     }
 
-    const likedBy = [...authors.entries()]
-      .filter(([username]) => username !== article.author)
-      .slice(0, 2);
-    for (const [, liker] of likedBy) {
+    const likedBy = readers.map((_,i)=>readers[(i+index+readers.length-2)%readers.length]).slice(0,4+(index+5)%7);
+    for (const profile of likedBy) {
+      const liker=authors.get(profile.username);
       await db.run(
         "INSERT OR IGNORE INTO like_a (user_id, article_id) VALUES (?, ?)",
         liker.id,

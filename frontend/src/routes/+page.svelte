@@ -1,5 +1,5 @@
 <script>
-  import { dev } from "$app/environment";
+
 
   let entering = false;
   let demoError = "";
@@ -19,7 +19,7 @@
       await checkLogin();
       if (!$logedIn) throw new Error();
     } catch {
-      demoError = "Couldn’t open the demo. Check the local API and try again.";
+      demoError = "Couldn’t open the demo. Please try again shortly.";
     } finally {
       entering = false;
     }
@@ -75,10 +75,10 @@
 
   async function checkLogin() {
     try {
-      const response = await fetch(`${PUBLIC_API_BASE_URL}/auth/check`, {
+      const response = await fetch(`${PUBLIC_API_BASE_URL}/auth/session`, {
         credentials: "include"
       });
-      if (!response.ok) return;
+      if (!response.ok || !(await response.json()).signedIn) return;
 
       const iconResponse = await fetch(`${PUBLIC_API_BASE_URL}/users/icon`, {
         credentials: "include"
@@ -178,7 +178,7 @@
       <a class="text-link" href="#stories">Explore the stories <span aria-hidden="true">↓</span></a>
     </div>
     <aside class="intro-note" aria-label="Journal shortcuts">
-      {#if dev && !$logedIn}
+      {#if !$logedIn}
         <span class="note-label">WRITER DEMO</span>
         <p>Try writing a story or join the conversation.</p>
         <button class="writer-demo" disabled={entering} on:click={enterDemo}>

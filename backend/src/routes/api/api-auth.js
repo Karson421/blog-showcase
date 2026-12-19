@@ -1,11 +1,14 @@
+import { getDatabase } from "../../data/database.js";
+import { seedWriter } from "../../data/showcase-seed.js";
 import express from "express";
-import { authenticateUser } from "../../data/user-dao.js";
+import { randomUUID } from "node:crypto";
+import { authenticateUser, createUser } from "../../data/user-dao.js";
 import { createUserJWT, getUsernameFromJWT } from "../../data/jwt-util.js";
 
 const router = express.Router();
 const isProduction =
   process.env.NODE_ENV === "production" || process.env.APP_MODE === "production";
-const authCookieOptions = {
+export const authCookieOptions = {
   httpOnly: true,
   maxAge: 24 * 60 * 60 * 1000,
   sameSite: "lax",
@@ -16,6 +19,14 @@ const authCookieOptions = {
 router.post("/", async (req, res) => {
   try {
     const { username, password } = req.body;
+    if (isProduction && username?.trim().toLowerCase() === "showcase") {
+      if (password !== "blog-showcase-demo") return res.sendStatus(401);
+      const guest = await createUser({ username: "writer-" + randomUUID().slice(0,12),
+        fname: "Guest", lname: "Writer", icon:"avatar3.jpg", pwd: randomUUID() });
+      if(process.env.SEED_SHOWCASE==="true") await seedWriter(await getDatabase(),guest);
+      return res.cookie("authToken", createUserJWT(guest.username), authCookieOptions)
+        .json({username: guest.username});
+    }
     const user = await authenticateUser(username, password);
     if (!user) return res.sendStatus(401);
 
@@ -27,20 +38,18 @@ router.post("/", async (req, res) => {
   }
 });
 
-router.post("/update", (req, res) => {
+router.get("/session", (req, res) => {
+  res.set("Cache-Control", "no-store");
   try {
-    const username = req.body?.username;
-    if (!username) return res.sendStatus(401);
-    const token = createUserJWT(username);
-    return res.cookie("authToken", token, authCookieOptions).json({ username });
-  } catch (error) {
-    console.error("Authentication update failed:", error.message);
-    return res.sendStatus(500);
+    getUsernameFromJWT(req.cookies.authToken);
+    res.json({ signedIn: true });
+  } catch {
+    res.json({ signedIn: false });
   }
 });
 
 router.delete("/", (req, res) => {
-  return res.clearCookie("authToken", authCookieOptions).sendStatus(204);
+  return res.clearCookie("authToken", {path:"/"}).sendStatus(204);
 });
 
 router.get("/check", (req, res) => {

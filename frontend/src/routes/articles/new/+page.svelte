@@ -5,7 +5,6 @@
   import AlertWindow from "../../../lib/components/utils/alertWindow.svelte";
   import DeleteConfirmWindow from "../../../lib/components/utils/DeleteConfirmWindow.svelte";
   import { writable } from "svelte/store";
-  import UserLogin from "../../../lib/components/userComponents/UserLogin.svelte";
   import { displayLogin } from "../../../lib/store/userStore";
   import { logedIn } from "../../../lib/store/userStore";
   import { iconName } from "../../../lib/store/userStore";
@@ -29,6 +28,13 @@
   //Get current user
   async function fetchUser() {
     try {
+      const session=await fetch(`${PUBLIC_API_BASE_URL}/auth/session`,{credentials:"include"});
+      if(!session.ok)throw new Error("Session unavailable");
+      if(!(await session.json()).signedIn){
+        logedIn.set(false);
+        displayLogin.set(true);
+        return null;
+      }
       const res = await fetch(`${PUBLIC_API_BASE_URL}/users`, {
         method: "GET",
         credentials: "include"
@@ -38,9 +44,11 @@
         const userData = await res.json();
         // Store user information
         user.set(userData);
-        console.log(" Fetched user:", userData);
+        logedIn.set(true);
+        iconName.set(userData.icon);
+
       } else if (res.status === 401) {
-        console.error(" User is not logged in. Redirecting...");
+        logedIn.set(false);
         displayLogin.set(true);
       }
     } catch (error) {
@@ -59,36 +67,6 @@
     };
   });
 
-  onMount(async () => {
-    try {
-      const response = await fetch(`${PUBLIC_API_BASE_URL}/auth/check`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        credentials: "include"
-      });
-      if (response.ok) {
-        const response = await fetch(`${PUBLIC_API_BASE_URL}/users/icon`, {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          credentials: "include"
-        });
-        if (!response.ok) {
-          throw new Error(" Failed to retrieve user avatar");
-        } else {
-          const data = await response.json();
-          iconName.set(data);
-          console.log("get img successful:", data);
-          logedIn.set(true);
-        }
-      }
-    } catch (error) {
-      console.error("Failed to fetch user avatar:", error);
-    }
-  });
 
   //Submit article
   async function handleSubmit() {
@@ -214,7 +192,7 @@
 
     <!-- Article Title -->
     <label for="title">Story title</label>
-    <input type="text" id="title" bind:value={title} maxlength="120" placeholder="Give your story a thoughtful title" required />
+    <input type="text" id="title" bind:value={title} maxlength="120" placeholder="Name your story" required />
     <span class="field-note">{title.length}/120 characters</span>
 
     <!-- Local editor, with no external API key or service required. -->
@@ -300,9 +278,7 @@
   />
 {/if}
 
-{#if $displayLogin}
-  <UserLogin />
-{/if}
+
 
 <style>
   .article-form {

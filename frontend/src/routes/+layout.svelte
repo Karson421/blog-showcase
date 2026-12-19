@@ -41,6 +41,14 @@
   $: path = $page.url.pathname;
   $: isEditPage = path.includes('edit');
   $: isArticleDetail = /^\/articles\/[^/]+$/.test(path);
+  onMount(() => {
+    let timeout;
+    const unsubscribe=displayLogoutSuccess.subscribe(value=>{
+      clearTimeout(timeout);
+      if(value) timeout=setTimeout(()=>displayLogoutSuccess.set(false),2400);
+    });
+    return ()=>{clearTimeout(timeout);unsubscribe()};
+  });
 </script>
 
 <div class="pointer-glow" bind:this={glow} aria-hidden="true"></div>
@@ -94,13 +102,6 @@
     <UserSecurity />
   {/if}
 
-  {#if $displayLogoutSuccess}
-    <AlertWindow
-      message="Log out successfully"
-      on:confirm={() => displayLogoutSuccess.set(false)}
-    />
-  {/if}
-
   {#if $displayEditSuccessAlert}
     <AlertWindow
       message="User Information Updated"
@@ -109,10 +110,7 @@
   {/if}
 
   {#if $displayLogoutSuccess}
-    <AlertWindow
-      message="Log out successfully"
-      on:confirm={() => displayLogoutSuccess.set(false)}
-    />
+    <div role="status" class="signout-toast">You’ve signed out.</div>
   {/if}
 
   {#if $displayChangePwdAlert}
@@ -134,6 +132,8 @@
 </div>
 
 <style>
+  .signout-toast {position:fixed;z-index:80;bottom:24px;left:50%;transform:translateX(-50%);background:#33252b;color:white;padding:14px 22px;border-radius:28px;white-space:nowrap;pointer-events:none}
+
   .pointer-glow { position: fixed; inset: 0; z-index: 30; pointer-events: none; opacity: 0; background: radial-gradient(380px circle at var(--glow-x, -500px) var(--glow-y, -500px), rgba(209, 155, 122, .075), transparent 70%); transition: opacity .4s ease; }
   .pointer-glow.visible { opacity: 1; }
   @media (prefers-reduced-motion: reduce), (hover: none) { .pointer-glow { display: none; } }
@@ -314,5 +314,13 @@
       z-index: 1000;
     }
     
+  }
+  @media (max-width: 370px) {
+    .header {padding-inline: 8px}
+    nav {gap:4px; justify-content:space-between}
+    .brand {min-width:0}
+    .brand-name {font-size:1rem}
+    .nav-option {padding-inline:5px;min-height:40px;display:flex;align-items:center}
+    .search-container-nav:empty {display:none}
   }
 </style>

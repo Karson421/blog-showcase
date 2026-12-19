@@ -33,8 +33,16 @@ async function openDatabase() {
 
   const isProduction =
     process.env.NODE_ENV === "production" || process.env.APP_MODE === "production";
-  if (!isProduction && process.env.APP_MODE !== "empty") {
-    await seedShowcaseData(db);
+  await db.exec("CREATE TABLE IF NOT EXISTS demo_copies(article_id INTEGER PRIMARY KEY REFERENCES articles(id) ON DELETE CASCADE)");
+  if ((!isProduction && process.env.APP_MODE !== "empty") || process.env.SEED_SHOWCASE === "true") {
+    await db.exec("BEGIN IMMEDIATE");
+    try {
+      await seedShowcaseData(db,isProduction);
+      await db.exec("COMMIT");
+    } catch(error) {
+      await db.exec("ROLLBACK");
+      throw error;
+    }
   }
 
   return db;

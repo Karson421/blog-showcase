@@ -65,4 +65,12 @@
   .pinned:not(.expanded) .options { display:none }
   @media(max-width:600px) { form { flex-wrap:wrap; top:70px } .search { flex-basis:100%; min-height:38px } .options { flex:1; flex-wrap:wrap } .select-wrap span { display:none } .pinned .search { flex:1; flex-basis:0 } .pinned.expanded .options { order:3; flex-basis:100% } }
   @media(prefers-reduced-motion:reduce) { form { transition:none } }
+  @media(max-width:460px){
+    form:not(.pinned) .options,form.pinned.expanded .options {flex-basis:100%;flex-wrap:nowrap}
+    .select-wrap {flex:1;flex-direction:column;align-items:stretch;min-width:0}
+    .select-wrap span {display:block}
+    .select-wrap select {width:100%;padding-left:6px;padding-right:21px;background-position:right 7px center}
+    .direction {align-self:flex-end}
+    form:not(.pinned) .submit {width:100%}
+  }
 </style>

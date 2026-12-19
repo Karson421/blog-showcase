@@ -17,6 +17,6 @@ import commentRouter from "./api-comment.js";
 router.use("/comments", commentRouter);
 
 import adminRouter from "./api-admin.js";
-router.use("/admins", adminRouter);
+if (process.env.NODE_ENV !== "production" && process.env.APP_MODE !== "production") router.use("/admins", adminRouter);
 
 export default router;

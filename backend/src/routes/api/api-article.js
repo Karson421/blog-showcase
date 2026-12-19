@@ -1,5 +1,5 @@
 import express from "express";
-import multer from "multer";
+import { upload } from "../../middleware/upload-icon-middleware.js";
 import fs from "fs";
 import path from "path";
 import { getDatabase } from "../../data/database.js";
@@ -21,15 +21,6 @@ function escapeArticleText(value) {
 }
 
 
-
-// Configure Multer to handle image uploads
-const storage = multer.diskStorage({
-  destination: path.join(process.cwd(), "public/images"),
-  filename: (req, file, cb) => {
-    cb(null, Date.now() + path.extname(file.originalname));
-  },
-});
-const upload = multer({ storage, limits: { fileSize: 5 * 1024 * 1024 } });
 
 // Get articles (support search, sorting, and filtering by user ID)
 router.get("/", async (req, res) => {

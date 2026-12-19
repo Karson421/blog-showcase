@@ -14,16 +14,15 @@ const port = Number(process.env.PORT || 3030);
 const isProduction =
   process.env.NODE_ENV === "production" || process.env.APP_MODE === "production";
 
-if (isProduction && !process.env.JWT_KEY) {
-  throw new Error("JWT_KEY must be configured when NODE_ENV or APP_MODE is production.");
+if (isProduction && ((process.env.JWT_KEY || "").length < 32 || !process.env.FRONTEND_ORIGIN)) {
+  throw new Error("FRONTEND_ORIGIN and a strong JWT_KEY must be configured when NODE_ENV or APP_MODE is production.");
 }
 if (!process.env.JWT_KEY && !isProduction) {
   process.env.JWT_KEY = "local-blog-showcase-only-secret-change-before-deployment";
 }
 
 const allowedOrigins = new Set([
-  "http://localhost:5175",
-  "http://127.0.0.1:5175",
+  ...(isProduction ? [] : ["localhost","127.0.0.1"].flatMap(host => [5173,5175].map(port => "http://"+host+":"+port))),
   ...(process.env.FRONTEND_ORIGIN || "")
     .split(",")
     .map((origin) => origin.trim())
@@ -32,7 +31,8 @@ const allowedOrigins = new Set([
 
 const app = express();
 app.disable("x-powered-by");
-app.use(morgan("dev"));
+app.use(morgan(isProduction ? ":method :status :response-time ms" : "dev"));
+app.use((req,res,next)=>{res.set("X-Content-Type-Options","nosniff");next()});
 app.use(cookieParser());
 app.use(
   cors({
@@ -51,12 +51,17 @@ app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 
 const publicDirectory = path.resolve(process.cwd(), "public");
 fs.mkdirSync(path.join(publicDirectory, "images"), { recursive: true });
+app.get("/healthz", (_,res) => res.json({status:"ok"}));
 app.use(express.static(publicDirectory));
 app.use("/", routes);
 
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  res.status(400).json({error:"Check the form and use an image under 5 MB."});
+});
 await getDatabase();
 
-const server = app.listen(port, "127.0.0.1", () => {
+const server = app.listen(port, process.env.HOST || "127.0.0.1", () => {
   const address = server.address();
   console.log(`Blog API listening on http://127.0.0.1:${address.port}`);
 });

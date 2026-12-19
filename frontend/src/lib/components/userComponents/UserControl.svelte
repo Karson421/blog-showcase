@@ -42,7 +42,7 @@
         method: "DELETE",
         credentials: "include"
       });
-      console.log("log out response:", response);
+      if (!response.ok) throw new Error("Sign out failed");
       logedIn.set(false);
       displayLogin.set(false);
       displayEdit.set(false);
@@ -72,15 +72,16 @@
   });
 </script>
 
+<svelte:window on:keydown={e=>{if(isOpen&&e.key==="Escape"){isOpen=false;triggerRef?.focus()}}}/>
 {#if !$logedIn}
-  <button class="userButton" on:click={toggleDisplayLogin}>
+  <button aria-label="Open account menu" class="userButton" on:click={toggleDisplayLogin}>
     <span class="menu"><Menu /></span>
     <span class="icon"><User /></span>
   </button>
 {:else}
   <div class="dropdown">
-    <button class="loggedIcon" on:click={toggleDropdown} bind:this={triggerRef}>
-      <img class="iconImg" src="{PUBLIC_IMAGES_URL}/{$iconName}" alt="User Icon" />
+    <button aria-label="My account" aria-expanded={isOpen} class="loggedIcon" on:click={toggleDropdown} bind:this={triggerRef}>
+      <img class="iconImg" src="{PUBLIC_IMAGES_URL}/{$iconName || 'avatar3.jpg'}" alt="User Icon" />
     </button>
     <div class="dropdown-content" class:open={isOpen} bind:this={dropdownRef}>
       <button on:click={toggleDisplayEdit} class="dropdownButton">
@@ -199,4 +200,9 @@
   .dropdownButton:hover { background: #f4efe8; }
   .iconImg { box-shadow: 0 0 0 3px #f1e9df; transition: box-shadow .2s ease; }
   .loggedIcon:hover .iconImg { box-shadow: 0 0 0 4px #dec9b8; }
+  @media(max-width:370px){
+    .menu{display:none}
+    .userButton{padding:5px;min-height:40px;min-width:40px;justify-content:center}
+    .dropdown-content{right:0}
+  }
 </style>

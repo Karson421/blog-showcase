@@ -42,6 +42,7 @@ export async function getAllArticles(
     WHERE 1=1
   `;
 
+  if (!userId) query += " AND NOT EXISTS (SELECT 1 FROM demo_copies WHERE article_id=a.id)";
   let params = [];
 
   // Handle precise search (remove Unicode quotes & spaces)

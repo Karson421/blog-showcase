@@ -1,7 +1,7 @@
 <script>
   import { onMount } from "svelte";
   import { PUBLIC_API_BASE_URL, PUBLIC_IMAGES_URL } from "$env/static/public";
-  import { displayLogin } from "$lib/store/userStore";
+  import { displayLogin, logedIn, iconName } from "$lib/store/userStore";
   import Comments from "$lib/components/Comments.svelte";
   import { writable } from "svelte/store";
 
@@ -17,7 +17,19 @@
   let liked = false;
 
   onMount(() => {
-    if (article) loadSession();
+    if (!article) return;
+    let disposed = false;
+    const unsubscribe = logedIn.subscribe(signedIn => {
+      if (signedIn) void loadSession();
+      else { user.set(null); liked = false; }
+    });
+    if (!$logedIn) {
+      fetch(`${PUBLIC_API_BASE_URL}/auth/session`, { credentials:"include" })
+        .then(response => response.ok ? response.json() : null)
+        .then(session => { if (!disposed && session?.signedIn) logedIn.set(true); })
+        .catch(() => {});
+    }
+    return () => {disposed = true; unsubscribe();};
   });
 
   async function loadSession() {
@@ -25,8 +37,11 @@
       const response = await fetch(`${PUBLIC_API_BASE_URL}/users`, {
         credentials: "include"
       });
-      if (!response.ok) return;
-      user.set(await response.json());
+      if (!response.ok) {if (response.status === 401) logedIn.set(false);return;}
+      const reader = await response.json();
+      if (!$logedIn) return;
+      user.set(reader);
+      iconName.set(reader.icon);
 
       const likeResponse = await fetch(`${PUBLIC_API_BASE_URL}/articles/${article.id}/like/check`, {
         credentials: "include"

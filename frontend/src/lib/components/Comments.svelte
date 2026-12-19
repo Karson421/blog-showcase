@@ -11,30 +11,9 @@
   export let user = writable(null);
   const comments = writable([]);
 
-  let user_id = null; 
-  // Set the default value
-  $: if ($user) {
-    user_id = $user.id;
-  }
+  $: user_id = $user?.id ?? null;
   let content = "";
-  onMount(async()=>{
-  await fetchComments();
-  await fetchUser();}
-  );
-  
-  async function fetchUser() {
-    try {    
-      const res = await fetch(`${PUBLIC_API_BASE_URL}/users`, {
-      method: "get",
-      credentials: "include"
-    });
-    if (res.ok) {
-      const userData = await res.json();
-      user.set(userData);}
-    } catch (error) {
-      console.error('Error fetching user:', error);
-    }
-    }
+  onMount(() => { void fetchComments(); });
 
   function buildCommentTree(commentsArray) {
   const commentMap = new Map(); 

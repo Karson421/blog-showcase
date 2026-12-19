@@ -86,12 +86,12 @@ test("fresh empty SQLite file supports the complete local blog flow", async (t) 
   const initialArticlesResponse = await fetch(`${server.baseUrl}/api/articles?sortBy=not-a-column`);
   assert.equal(initialArticlesResponse.status, 200);
   const initialArticles = await initialArticlesResponse.json();
-  assert.equal(initialArticles.length, 12);
-  assert.equal(new Set(initialArticles.map((article) => article.username)).size, 4);
+  assert.equal(initialArticles.length, 22);
+  assert.equal(new Set(initialArticles.map((article) => article.username)).size, 6);
   const seededCommentsResponse = await fetch(`${server.baseUrl}/api/comments/${initialArticles[0].id}`);
   assert.equal(seededCommentsResponse.status, 200);
   const seededComments = await seededCommentsResponse.json();
-  assert.equal(seededComments.length, 2);
+  assert.ok(seededComments.length >= 3);
 
   const loginResponse = await fetch(`${server.baseUrl}/api/auth`, {
     method: "POST",
@@ -196,7 +196,7 @@ test("fresh empty SQLite file supports the complete local blog flow", async (t) 
   server = await startServer(databasePath);
   const persistedResponse = await fetch(`${server.baseUrl}/api/articles`);
   assert.equal(persistedResponse.status, 200);
-  assert.equal((await persistedResponse.json()).length, 13);
+  assert.equal((await persistedResponse.json()).length, initialArticles.length + 1);
   const persistedComments = await fetch(`${server.baseUrl}/api/comments/${initialArticles[0].id}`);
-  assert.equal((await persistedComments.json()).length, 2);
+  assert.equal((await persistedComments.json()).length, seededComments.length);
 });

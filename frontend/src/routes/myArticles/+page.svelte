@@ -38,6 +38,13 @@
   /** Get user information */
   async function fetchUser() {
     try {
+      const session=await fetch(`${PUBLIC_API_BASE_URL}/auth/session`,{credentials:"include"});
+      if(!session.ok)throw new Error("Session unavailable");
+      if(!(await session.json()).signedIn){
+        logedIn.set(false);
+        displayLogin.set(true);
+        return null;
+      }
       const res = await fetch(`${PUBLIC_API_BASE_URL}/users`, {
         method: "GET",
         credentials: "include"
@@ -45,6 +52,8 @@
       if (res.ok) {
         const userData = await res.json();
         user.set(userData);
+        logedIn.set(true);
+        iconName.set(userData.icon);
         user_id = userData.id;
         return userData;
       } else {
@@ -169,36 +178,6 @@
     if (currentUser) fetchMyArticles();
   });
 
-  onMount(async () => {
-    try {
-      const response = await fetch(`${PUBLIC_API_BASE_URL}/auth/check`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        credentials: "include"
-      });
-      if (response.ok) {
-        const response = await fetch(`${PUBLIC_API_BASE_URL}/users/icon`, {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          credentials: "include"
-        });
-        if (!response.ok) {
-          throw new Error(" Failed to retrieve user avatar");
-        } else {
-          const data = await response.json();
-          iconName.set(data);
-          console.log("get img successful:", data);
-          logedIn.set(true);
-        }
-      }
-    } catch (error) {
-      console.error("Failed to retrieve user avatar:", error);
-    }
-  });
 </script>
 
 <svelte:head>
@@ -212,7 +191,9 @@
     <p>Manage the ideas you have shared with the community.</p>
   </header>
 
+{#if $logedIn}
 <StorySearch personal bind:searchQuery bind:filterBy bind:sortBy bind:order bind:exactDate on:change={fetchMyArticles} />
+{/if}
 
 {#if articles.length > 0}
   <div class="articles">
@@ -258,7 +239,7 @@
 {:else if $logedIn}
   <p class="no-articles">No articles found.</p>
 {:else}
-  <p class="no-articles">Please log in to view your articles.</p>
+  <p class="no-articles"><button class="signin" on:click={()=>displayLogin.set(true)}>Sign in to view your stories →</button></p>
 {/if}
 
 </main>
@@ -276,6 +257,7 @@
 {/if}
 
 <style>
+  .signin {cursor:pointer;color:#742646;border:none;background:none;font:inherit;padding:12px;}
   .library-shell { box-sizing: border-box; width: 100%; max-width: 1200px; margin: 0 auto; padding: 42px 32px 80px; }
   .library-heading { margin: 0 0 26px; }
   .eyebrow { margin: 0 0 10px; color: #8b6d5f; font-size: .68rem; font-weight: 700; letter-spacing: .16em; }

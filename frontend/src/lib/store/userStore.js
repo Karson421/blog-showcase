@@ -21,7 +21,3 @@ export const displayLogoutSuccess = writable(false);
 export const displayDeleteCommentAlert = writable(false);
 
 export const iconName = writable("");
-
-displayEdit.subscribe(value => {
-  console.log(value);
-}); 
